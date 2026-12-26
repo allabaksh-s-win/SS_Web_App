@@ -59,7 +59,7 @@ export function ProjectFields({ project, clients, presetClientId }: {
         <input className="input" id="p-target" name="targetDate" type="date" defaultValue={project?.target_date || ""} /></div>
       <div><label className="label" htmlFor="p-total">Contract total</label>
         <input className="input" id="p-total" name="totalAmount" type="number" min="0" step="0.01"
-          placeholder="e.g. 15000" defaultValue={project?.total_amount ?? ""} /></div>
+          placeholder="Contract total" defaultValue={project?.total_amount ?? ""} /></div>
       <div><label className="label" htmlFor="p-currency">Currency</label>
         <input className="input" id="p-currency" name="currency" maxLength={3}
           placeholder="USD" defaultValue={project?.currency || "USD"} /></div>

@@ -148,3 +148,29 @@ CREATE TABLE IF NOT EXISTS project_payments (
 );
 CREATE INDEX IF NOT EXISTS project_payments_project_idx
   ON project_payments (project_id, due_date);
+
+-- Invoices: sent/paid invoice records with optional uploaded file (base64).
+-- Created automatically server-side on first invoices query (ensureInvoiceSchema).
+CREATE TABLE IF NOT EXISTS project_invoices (
+  id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  client_id      BIGINT REFERENCES clients (id) ON DELETE SET NULL,
+  project_id     BIGINT REFERENCES projects (id) ON DELETE SET NULL,
+  invoice_number TEXT,
+  title          TEXT NOT NULL,
+  amount         NUMERIC(14,2) NOT NULL DEFAULT 0,
+  currency       TEXT NOT NULL DEFAULT 'AED',
+  status         TEXT NOT NULL DEFAULT 'draft'
+                 CHECK (status IN ('draft','sent','paid','overdue','cancelled')),
+  issued_date    DATE,
+  due_date       DATE,
+  paid_date      DATE,
+  notes          TEXT,
+  file_name      TEXT,
+  file_type      TEXT,
+  file_data      TEXT,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS project_invoices_status_idx ON project_invoices (status);
+CREATE INDEX IF NOT EXISTS project_invoices_project_idx ON project_invoices (project_id);
+CREATE INDEX IF NOT EXISTS project_invoices_client_idx ON project_invoices (client_id);

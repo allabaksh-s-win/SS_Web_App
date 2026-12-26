@@ -105,6 +105,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="relative border-t border-white/[0.08]">
             <div className="shell flex flex-col items-center justify-between gap-3 py-6 text-sm text-slate-500 sm:flex-row">
               <p>© {new Date().getFullYear()} {site.legalName}. All rights reserved.</p>
+              <Link href="/admin" className="text-xs font-semibold text-slate-600 transition hover:text-slate-300">
+                Admin Login
+              </Link>
               <p className="inline-flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-brand-cyan shadow-[0_0_8px_rgba(17,175,203,1)]" aria-hidden="true" />
                 Web · SaaS · Agentic AI · Cloud

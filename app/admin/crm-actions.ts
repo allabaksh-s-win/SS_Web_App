@@ -4,13 +4,15 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { isAdmin } from "@/lib/admin-auth";
 import {
-  ACTIVITY_TYPES, CLIENT_STATUSES, DOC_STATUSES, MILESTONE_STATUSES, PAYMENT_STATUSES,
-  PROJECT_STATUSES, addActivity, convertLeadToClient,
-  createClient, createContact, createMilestone, createPayment, createProject, deleteContact,
-  deleteMilestone, deletePayment, getClient, markActivityDone, markMilestoneDone, markPaymentPaid,
-  updateClient, updateContact, updateMilestone, updatePayment, updateProject, updateProjectContract,
-  type ActivityType, type ClientStatus, type DocStatus, type MilestoneStatus,
-  type PaymentStatus, type ProjectStatus,
+  ACTIVITY_TYPES, CLIENT_STATUSES, DOC_STATUSES, INVOICE_STATUSES, MILESTONE_STATUSES,
+  PAYMENT_STATUSES, PROJECT_STATUSES, addActivity, convertLeadToClient,
+  createClient, createContact, createInvoice, createMilestone, createPayment, createProject,
+  deleteContact, deleteInvoice, deleteMilestone, deletePayment, getClient, getProject,
+  importInitialProjects, markActivityDone, markInvoicePaid, markMilestoneDone, markPaymentPaid,
+  updateClient, updateContact, updateInvoice, updateMilestone, updatePayment, updateProject,
+  updateProjectContract,
+  type ActivityType, type ClientStatus, type DocStatus, type InvoiceStatus,
+  type MilestoneStatus, type PaymentStatus, type ProjectStatus,
 } from "@/lib/crm";
 
 async function requireAdmin(): Promise<void> {
@@ -288,7 +290,7 @@ function milestoneInput(formData: FormData, back: string) {
   const dueDate = text(formData, "dueDate", 10);
   if (!validDate(dueDate)) redirect(`${back}&error=date`);
   const sortRaw = Number(formData.get("sortOrder") || 0);
-  const sortOrder = Number.isInteger(sortRaw) ? Math.max(-10000, Math.min(10000, sortRaw)) : 0;
+  const sortOrder = Number.isInteger(sortRaw) ? Math.max(-9999, Math.min(9999, sortRaw)) : 0;
   return { title: title!, description: text(formData, "description", 4000),
     dueDate, status: status as MilestoneStatus, sortOrder };
 }
@@ -398,4 +400,124 @@ export async function markPaymentPaidAction(formData: FormData): Promise<void> {
   try { await markPaymentPaid(paymentId, projectId); } catch { redirect(`${back}&error=db`); }
   refreshProject(projectId);
   redirect(`${back}&saved=done`);
+}
+
+/* ---------------- Initial projects import ---------------- */
+export async function importInitialProjectsAction(): Promise<void> {
+  await requireAdmin();
+  try { await importInitialProjects(); } catch { redirect("/admin?error=db"); }
+  refresh(["/admin", "/admin/clients", "/admin/projects", "/admin/invoices"]);
+  redirect("/admin/projects?saved=imported");
+}
+
+/* ---------------- Invoices ---------------- */
+const INVOICE_FILE_TYPES: Record<string, string> = {
+  "application/pdf": "pdf",
+  "image/png": "png",
+  "image/jpeg": "jpg",
+};
+const MAX_INVOICE_FILE_BYTES = 3 * 1024 * 1024; // 3 MB
+
+async function invoiceFile(formData: FormData, back: string): Promise<{
+  fileName: string | null; fileType: string | null; fileData: string | null;
+} | undefined> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return undefined; // keep existing / none
+  if (file.size > MAX_INVOICE_FILE_BYTES) redirect(`${back}?error=filesize`);
+  const ext = INVOICE_FILE_TYPES[file.type];
+  const nameExt = file.name.split(".").pop()?.toLowerCase();
+  if (!ext || !(nameExt === ext || (ext === "jpg" && nameExt === "jpeg"))) {
+    redirect(`${back}?error=filetype`);
+  }
+  const buffer = Buffer.from(await file.arrayBuffer());
+  // Basic magic-byte check so a renamed file cannot slip through.
+  const magicOk =
+    (ext === "pdf" && buffer.subarray(0, 4).toString("latin1") === "%PDF") ||
+    (ext === "png" && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) ||
+    (ext === "jpg" && buffer[0] === 0xff && buffer[1] === 0xd8);
+  if (!magicOk) redirect(`${back}?error=filetype`);
+  const safeName = file.name.split(/[\\/]/).pop()!.replace(/[^\w.\- ]+/g, "_").slice(0, 160);
+  return { fileName: safeName, fileType: file.type, fileData: buffer.toString("base64") };
+}
+
+async function invoiceInput(formData: FormData, back: string) {
+  const title = text(formData, "title", 200);
+  if (!title) redirect(`${back}?error=title`);
+  const amount = amountOf(formData, "amount");
+  if (amount === undefined || amount === null) redirect(`${back}?error=amount`);
+  const currencyRaw = String(formData.get("currency") || "AED").trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currencyRaw)) redirect(`${back}?error=currency`);
+  const status = String(formData.get("status") || "draft");
+  if (!(INVOICE_STATUSES as readonly string[]).includes(status)) redirect(`${back}?error=status`);
+  const issuedDate = text(formData, "issuedDate", 10);
+  const dueDate = text(formData, "dueDate", 10);
+  const paidDate = text(formData, "paidDate", 10);
+  if (!validDate(issuedDate) || !validDate(dueDate) || !validDate(paidDate)) {
+    redirect(`${back}?error=date`);
+  }
+  let clientId: number | null = null;
+  const clientRaw = String(formData.get("clientId") || "").trim();
+  if (clientRaw) {
+    clientId = Number(clientRaw);
+    if (!Number.isInteger(clientId) || clientId <= 0) redirect(`${back}?error=client`);
+    try {
+      if (!(await getClient(clientId))) redirect(`${back}?error=client`);
+    } catch { redirect(`${back}?error=db`); }
+  }
+  let projectId: number | null = null;
+  const projectRaw = String(formData.get("projectId") || "").trim();
+  if (projectRaw) {
+    projectId = Number(projectRaw);
+    if (!Number.isInteger(projectId) || projectId <= 0) redirect(`${back}?error=project`);
+    try {
+      const project = await getProject(projectId);
+      if (!project) redirect(`${back}?error=project`);
+      if (!clientId && project!.client_id) clientId = project!.client_id;
+    } catch { redirect(`${back}?error=db`); }
+  }
+  const file = await invoiceFile(formData, back);
+  return {
+    clientId, projectId,
+    invoiceNumber: text(formData, "invoiceNumber", 80),
+    title: title!, amount: amount!, currency: currencyRaw,
+    status: status as InvoiceStatus, issuedDate, dueDate, paidDate,
+    notes: text(formData, "notes", 4000),
+    ...(file ? file : {}),
+  };
+}
+
+export async function createInvoiceAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const input = await invoiceInput(formData, "/admin/invoices");
+  try { await createInvoice(input); } catch { redirect("/admin/invoices?error=db"); }
+  refresh(["/admin", "/admin/invoices", ...(input.projectId ? [`/admin/projects/${input.projectId}`] : [])]);
+  redirect("/admin/invoices?saved=created");
+}
+export async function updateInvoiceAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = idOf(formData, "invoiceId");
+  if (!id) redirect("/admin/invoices");
+  const input = await invoiceInput(formData, "/admin/invoices");
+  try {
+    if (!(await updateInvoice(id, input))) redirect("/admin/invoices?error=db");
+  } catch { redirect("/admin/invoices?error=db"); }
+  refresh(["/admin", "/admin/invoices", ...(input.projectId ? [`/admin/projects/${input.projectId}`] : [])]);
+  redirect("/admin/invoices?saved=1");
+}
+export async function deleteInvoiceAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = idOf(formData, "invoiceId");
+  if (!id) redirect("/admin/invoices");
+  if (formData.get("confirm") !== "yes") redirect("/admin/invoices?error=confirm");
+  try { await deleteInvoice(id); } catch { redirect("/admin/invoices?error=db"); }
+  refresh(["/admin", "/admin/invoices"]);
+  redirect("/admin/invoices?saved=deleted");
+}
+export async function markInvoicePaidAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = idOf(formData, "invoiceId");
+  if (!id) redirect("/admin/invoices");
+  try { await markInvoicePaid(id); } catch { redirect("/admin/invoices?error=db"); }
+  refresh(["/admin", "/admin/invoices"]);
+  redirect("/admin/invoices?saved=done");
 }

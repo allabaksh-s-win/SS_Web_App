@@ -6,8 +6,8 @@ import { dbConfigured, formatDate } from "@/lib/leads";
 import {
   DOC_STATUSES, MILESTONE_STATUSES, PAYMENT_STATUSES, effectiveProgress, formatMoney,
   getProject, isOverdueDate, listActivities, listClientOptions, listMilestones, listPayments,
-  money, paymentTotals,
-  type Activity, type Milestone, type Payment, type Project,
+  listProjectInvoices, money, paymentTotals,
+  type Activity, type Invoice, type Milestone, type Payment, type Project,
 } from "@/lib/crm";
 import {
   createMilestoneAction, createPaymentAction, deleteMilestoneAction, deletePaymentAction,
@@ -124,15 +124,16 @@ export default async function ProjectDetailPage({
   let activities: Activity[] = [];
   let milestones: Milestone[] = [];
   let payments: Payment[] = [];
+  let invoices: Invoice[] = [];
   let clients: Array<{ id: number; name: string; company: string | null }> = [];
   let dbError = !dbConfigured();
   if (!dbError) {
     try {
       project = await getProject(id);
       if (project) {
-        [activities, clients, milestones, payments] = await Promise.all([
+        [activities, clients, milestones, payments, invoices] = await Promise.all([
           listActivities({ projectId: id }), listClientOptions(),
-          listMilestones(id), listPayments(id),
+          listMilestones(id), listPayments(id), listProjectInvoices(id),
         ]);
       }
     } catch { dbError = true; }
@@ -433,6 +434,48 @@ export default async function ProjectDetailPage({
                   <button type="submit" className="btn-primary !px-7 !py-3">Add payment</button>
                 </form>
               </details>
+
+              <div className="mt-10 border-t border-white/10 pt-7">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h4 className="font-extrabold text-white">Invoices for this project</h4>
+                  <Link href={`/admin/invoices?project=${project.id}`}
+                    className="text-xs font-bold text-brand-cyan hover:text-white">
+                    Manage / upload invoices →
+                  </Link>
+                </div>
+                {invoices.length === 0 ? (
+                  <p className="mt-3 text-sm text-mist">
+                    No invoices uploaded for this project yet. Add sent or paid invoices
+                    (with the PDF/image) in the Invoices tab.
+                  </p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-white/10 rounded-2xl border border-white/10">
+                    {invoices.map((inv) => (
+                      <li key={inv.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5">
+                        <div className="min-w-48 flex-1">
+                          <div className="font-bold text-white">{inv.title}</div>
+                          <div className="text-xs text-mist">
+                            {inv.invoice_number || `#${inv.id}`}
+                            {inv.issued_date ? ` · issued ${formatDate(inv.issued_date)}` : ""}
+                            {inv.due_date ? ` · due ${formatDate(inv.due_date)}` : ""}
+                            {inv.paid_date ? ` · paid ${formatDate(inv.paid_date)}` : ""}
+                          </div>
+                        </div>
+                        <span className="text-sm font-semibold text-white">
+                          {formatMoney(money(inv.amount), inv.currency)}
+                        </span>
+                        <StatusBadge status={inv.status} />
+                        {inv.has_file && (
+                          <a href={`/admin/invoices/${inv.id}/file`} target="_blank" rel="noreferrer"
+                            className="text-xs font-bold text-brand-cyan hover:text-white">
+                            View file
+                          </a>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
           )}
 

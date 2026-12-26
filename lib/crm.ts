@@ -571,6 +571,266 @@ export async function deliveryStats(): Promise<DeliveryStats> {
   };
 }
 
+/* ---------------- Invoices ---------------- */
+export const INVOICE_STATUSES = ["draft", "sent", "paid", "overdue", "cancelled"] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+
+export type Invoice = {
+  id: number; client_id: number | null; project_id: number | null;
+  invoice_number: string | null; title: string; amount: string | number;
+  currency: string; status: InvoiceStatus;
+  issued_date: string | null; due_date: string | null; paid_date: string | null;
+  notes: string | null; file_name: string | null; file_type: string | null;
+  has_file: boolean; created_at: string; updated_at: string;
+  client_name?: string | null; client_company?: string | null; project_name?: string | null;
+};
+
+const INVOICE_DDL = [
+  `CREATE TABLE IF NOT EXISTS project_invoices (
+     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+     client_id BIGINT REFERENCES clients (id) ON DELETE SET NULL,
+     project_id BIGINT REFERENCES projects (id) ON DELETE SET NULL,
+     invoice_number TEXT, title TEXT NOT NULL,
+     amount NUMERIC(14,2) NOT NULL DEFAULT 0,
+     currency TEXT NOT NULL DEFAULT 'AED',
+     status TEXT NOT NULL DEFAULT 'draft'
+       CHECK (status IN ('draft','sent','paid','overdue','cancelled')),
+     issued_date DATE, due_date DATE, paid_date DATE, notes TEXT,
+     file_name TEXT, file_type TEXT, file_data TEXT,
+     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+     updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  "CREATE INDEX IF NOT EXISTS project_invoices_status_idx ON project_invoices (status)",
+  "CREATE INDEX IF NOT EXISTS project_invoices_project_idx ON project_invoices (project_id)",
+  "CREATE INDEX IF NOT EXISTS project_invoices_client_idx ON project_invoices (client_id)",
+];
+let invoiceReady: Promise<void> | null = null;
+export function ensureInvoiceSchema(): Promise<void> {
+  if (!invoiceReady) {
+    invoiceReady = (async () => {
+      const db = sql();
+      for (const stmt of INVOICE_DDL) await db.query(stmt);
+    })().catch((err) => { invoiceReady = null; throw err; });
+  }
+  return invoiceReady;
+}
+
+const INVOICE_SELECT = `i.id, i.client_id, i.project_id, i.invoice_number, i.title, i.amount,
+  i.currency, i.status, i.issued_date::text AS issued_date, i.due_date::text AS due_date,
+  i.paid_date::text AS paid_date, i.notes, i.file_name, i.file_type,
+  (i.file_data IS NOT NULL) AS has_file, i.created_at, i.updated_at,
+  c.name AS client_name, c.company AS client_company, p.name AS project_name`;
+const INVOICE_FROM = `FROM project_invoices i
+  LEFT JOIN clients c ON c.id = i.client_id LEFT JOIN projects p ON p.id = i.project_id`;
+
+function invoiceFilters(q: string, status: string, projectId: number | null) {
+  const clauses: string[] = []; const params: unknown[] = [];
+  if ((INVOICE_STATUSES as readonly string[]).includes(status)) {
+    params.push(status); clauses.push(`i.status = $${params.length}`);
+  }
+  if (projectId) { params.push(projectId); clauses.push(`i.project_id = $${params.length}`); }
+  if (q) {
+    params.push(like(q)); const p = `$${params.length}`;
+    clauses.push(`(i.title ILIKE ${p} OR i.invoice_number ILIKE ${p} OR i.notes ILIKE ${p}
+      OR c.name ILIKE ${p} OR c.company ILIKE ${p} OR p.name ILIKE ${p})`);
+  }
+  return { where: clauses.length ? `WHERE ${clauses.join(" AND ")}` : "", params };
+}
+
+export async function listInvoices(opts: {
+  q: string; status: string; projectId: number | null; page: number; pageSize: number;
+}) {
+  await ensureInvoiceSchema();
+  const { where, params } = invoiceFilters(opts.q, opts.status, opts.projectId);
+  const db = sql();
+  const count = (await db.query(
+    `SELECT count(*)::int AS n ${INVOICE_FROM} ${where}`, params)) as Array<{ n: number }>;
+  const invoices = (await db.query(
+    `SELECT ${INVOICE_SELECT} ${INVOICE_FROM} ${where}
+     ORDER BY i.issued_date DESC NULLS LAST, i.created_at DESC
+     LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+    [...params, opts.pageSize, (opts.page - 1) * opts.pageSize])) as Invoice[];
+  return { invoices, total: count[0]?.n ?? 0 };
+}
+export async function listProjectInvoices(projectId: number): Promise<Invoice[]> {
+  await ensureInvoiceSchema();
+  return (await sql().query(
+    `SELECT ${INVOICE_SELECT} ${INVOICE_FROM} WHERE i.project_id = $1
+     ORDER BY i.issued_date DESC NULLS LAST, i.created_at DESC LIMIT 100`,
+    [projectId])) as Invoice[];
+}
+export async function exportInvoices(q: string, status: string, projectId: number | null): Promise<Invoice[]> {
+  await ensureInvoiceSchema();
+  const { where, params } = invoiceFilters(q, status, projectId);
+  return (await sql().query(
+    `SELECT ${INVOICE_SELECT} ${INVOICE_FROM} ${where}
+     ORDER BY i.created_at DESC LIMIT 5000`, params)) as Invoice[];
+}
+
+export type InvoiceTotals = {
+  currency: string; sent: number; outstanding: number; paid: number; overdue: number; draft: number;
+};
+/** Per-currency totals: sent = ever sent (sent+overdue+paid), outstanding = sent+overdue unpaid. */
+export async function invoiceTotals(): Promise<InvoiceTotals[]> {
+  await ensureInvoiceSchema();
+  const rows = (await sql().query(
+    `SELECT currency,
+       COALESCE(sum(amount) FILTER (WHERE status IN ('sent','overdue','paid')),0) AS sent,
+       COALESCE(sum(amount) FILTER (WHERE status IN ('sent','overdue')),0) AS outstanding,
+       COALESCE(sum(amount) FILTER (WHERE status = 'paid'),0) AS paid,
+       COALESCE(sum(amount) FILTER (WHERE status = 'overdue'
+         OR (status = 'sent' AND due_date < CURRENT_DATE)),0) AS overdue,
+       COALESCE(sum(amount) FILTER (WHERE status = 'draft'),0) AS draft
+     FROM project_invoices GROUP BY currency ORDER BY currency`)) as Array<Record<string, string | number>>;
+  return rows.map((r) => ({
+    currency: String(r.currency), sent: money(r.sent), outstanding: money(r.outstanding),
+    paid: money(r.paid), overdue: money(r.overdue), draft: money(r.draft),
+  }));
+}
+
+export type InvoiceInput = {
+  clientId: number | null; projectId: number | null;
+  invoiceNumber: string | null; title: string; amount: number; currency: string;
+  status: InvoiceStatus; issuedDate: string | null; dueDate: string | null;
+  paidDate: string | null; notes: string | null;
+  fileName?: string | null; fileType?: string | null; fileData?: string | null;
+};
+export async function createInvoice(f: InvoiceInput): Promise<number> {
+  await ensureInvoiceSchema();
+  const rows = (await sql().query(
+    `INSERT INTO project_invoices (client_id, project_id, invoice_number, title, amount, currency,
+       status, issued_date, due_date, paid_date, notes, file_name, file_type, file_data)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+    [f.clientId, f.projectId, f.invoiceNumber, f.title, f.amount, f.currency, f.status,
+     f.issuedDate, f.dueDate, f.status === "paid" ? f.paidDate : null, f.notes,
+     f.fileName ?? null, f.fileType ?? null, f.fileData ?? null])) as Array<{ id: number }>;
+  return rows[0].id;
+}
+/** When no new file is supplied (fileData undefined) the existing upload is kept. */
+export async function updateInvoice(id: number, f: InvoiceInput): Promise<boolean> {
+  await ensureInvoiceSchema();
+  const rows = (await sql().query(
+    `UPDATE project_invoices SET client_id=$1, project_id=$2, invoice_number=$3, title=$4,
+       amount=$5, currency=$6, status=$7, issued_date=$8, due_date=$9, paid_date=$10, notes=$11,
+       file_name = CASE WHEN $12 THEN $13 ELSE file_name END,
+       file_type = CASE WHEN $12 THEN $14 ELSE file_type END,
+       file_data = CASE WHEN $12 THEN $15 ELSE file_data END,
+       updated_at=now() WHERE id=$16 RETURNING id`,
+    [f.clientId, f.projectId, f.invoiceNumber, f.title, f.amount, f.currency, f.status,
+     f.issuedDate, f.dueDate, f.status === "paid" ? f.paidDate : null, f.notes,
+     f.fileData !== undefined, f.fileName ?? null, f.fileType ?? null, f.fileData ?? null,
+     id])) as Array<{ id: number }>;
+  return rows.length > 0;
+}
+export async function deleteInvoice(id: number): Promise<boolean> {
+  await ensureInvoiceSchema();
+  const rows = (await sql().query(
+    "DELETE FROM project_invoices WHERE id=$1 RETURNING id", [id])) as Array<{ id: number }>;
+  return rows.length > 0;
+}
+export async function markInvoicePaid(id: number): Promise<boolean> {
+  await ensureInvoiceSchema();
+  const rows = (await sql().query(
+    `UPDATE project_invoices SET status='paid', paid_date=COALESCE(paid_date, CURRENT_DATE),
+       updated_at=now() WHERE id=$1 RETURNING id`, [id])) as Array<{ id: number }>;
+  return rows.length > 0;
+}
+export async function getInvoiceFile(id: number): Promise<{
+  file_name: string | null; file_type: string | null; file_data: string;
+} | null> {
+  await ensureInvoiceSchema();
+  const rows = (await sql().query(
+    "SELECT file_name, file_type, file_data FROM project_invoices WHERE id=$1 AND file_data IS NOT NULL",
+    [id])) as Array<{ file_name: string | null; file_type: string | null; file_data: string }>;
+  return rows[0] ?? null;
+}
+export async function listProjectOptions(): Promise<Array<{ id: number; name: string; client_id: number | null }>> {
+  await ensureDeliverySchema();
+  return (await sql().query(
+    "SELECT id, name, client_id FROM projects ORDER BY updated_at DESC LIMIT 500",
+  )) as Array<{ id: number; name: string; client_id: number | null }>;
+}
+
+/* ---------------- Initial projects import (idempotent seed) ---------------- */
+/* Privacy: this public codebase seeds only project names/status/progress.
+   Financial amounts and payment records are entered privately in the admin
+   CRM (or via a private SQL file kept outside this repo) — never here. */
+type SeedProject = {
+  client: string; clientNotes: string; project: string; service: string;
+  status: ProjectStatus; progress: number; notes: string;
+};
+const INITIAL_PROJECTS: SeedProject[] = [
+  {
+    client: "SkoolSy", clientNotes: "Own product of School Shaik Private Limited.",
+    project: "SkoolSy", service: "Own product", status: "in_progress", progress: 75,
+    notes: "Our own product. 75% completed, in progress.",
+  },
+  {
+    client: "Taqaddum Assessments", clientNotes: "Arabic assessment platform client. On support.",
+    project: "Taqaddum Assessments", service: "Assessment platform", status: "support",
+    progress: 100,
+    notes: "100% completed. Now on support — supporting the client with any requests.",
+  },
+  {
+    client: "Book Any Boat", clientNotes: "Project delivered.",
+    project: "Book Any Boat", service: "Web / SaaS", status: "delivered", progress: 100,
+    notes: "Project delivered.",
+  },
+  {
+    client: "EngineersHive", clientNotes: "Core part built and delivered.",
+    project: "EngineersHive", service: "Web / SaaS", status: "delivered", progress: 100,
+    notes: "Core part built and delivered.",
+  },
+  {
+    client: "AES App", clientNotes: "In progress.",
+    project: "AES App", service: "Mobile app", status: "in_progress", progress: 60,
+    notes: "60% completed, in progress.",
+  },
+  {
+    client: "GBS", clientNotes: "Content development delivered.",
+    project: "GBS Content Development", service: "Content development", status: "delivered",
+    progress: 100,
+    notes: "Content development delivered.",
+  },
+];
+
+/**
+ * Seeds the initial clients/projects (names, status and progress only — no
+ * financial amounts or payment records). Idempotent: a client is matched by
+ * name/company and a project by name, so re-clicking the import button never
+ * creates duplicates and never overwrites later edits.
+ */
+export async function importInitialProjects(): Promise<{ created: number; skipped: number }> {
+  await ensureDeliverySchema();
+  await ensureInvoiceSchema();
+  const db = sql();
+  let created = 0; let skipped = 0;
+  for (const seed of INITIAL_PROJECTS) {
+    const existingProject = (await db.query(
+      "SELECT id FROM projects WHERE lower(name) = lower($1) ORDER BY id LIMIT 1",
+      [seed.project])) as Array<{ id: number }>;
+    if (existingProject[0]) { skipped += 1; continue; }
+
+    const existingClient = (await db.query(
+      `SELECT id FROM clients WHERE lower(name) = lower($1) OR lower(company) = lower($1)
+       ORDER BY id LIMIT 1`, [seed.client])) as Array<{ id: number }>;
+    const clientId = existingClient[0]?.id ?? await createClient({
+      name: seed.client, company: seed.client, email: null, whatsapp: null, country: null,
+      status: "active", notes: seed.clientNotes,
+    });
+    const projectId = await createProject({
+      clientId, leadId: null, name: seed.project, service: seed.service, status: seed.status,
+      budget: null, startDate: null, targetDate: null, notes: seed.notes,
+      totalAmount: null, currency: "AED", progressPercent: seed.progress,
+    });
+    await addActivity({
+      clientId, projectId, type: "note",
+      summary: `Imported initial project data: ${seed.project} — ${seed.status.replaceAll("_", " ")}, ${seed.progress}% complete.`,
+    });
+    created += 1;
+  }
+  return { created, skipped };
+}
+
 /* ---------------- CSV ---------------- */
 export function csvCell(value: unknown): string {
   let text = value == null ? "" : String(value);

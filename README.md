@@ -36,6 +36,23 @@ Delivery tables/columns (`project_milestones`, `project_payments`, contract/SOW 
 in Neon. No extra setup or cost. Multi-user login (e.g. Better Auth) can replace the shared-password
 auth later.
 
+**Invoices** (`/admin/invoices`, also linked from each project's Payments tab): record sent
+and paid invoices with client/project, amount (AED by default), issued/due/paid dates and
+status (draft/sent/paid/overdue/cancelled), upload the invoice file (PDF/PNG/JPG, max 3 MB —
+stored privately in Neon as base64, only the signed-in admin can view/download it), search/
+filter, mark paid, delete (with confirmation), sent/outstanding/paid/overdue totals by
+currency, and CSV export. The `project_invoices` table is created automatically on first
+invoices query (`ensureInvoiceSchema`, idempotent; also in `db/schema.sql`).
+
+**Initial projects import:** after deploying, sign in at `/admin` (or use the discreet
+**Admin Login** link in the website footer) and click **Import initial projects** on the
+dashboard once. It seeds SkoolSy (own product, in progress, 75%), Taqaddum Assessments
+(support, 100%), Book Any Boat (delivered), EngineersHive (delivered), AES App
+(in progress, 60%) and GBS Content Development (delivered), with their clients.
+Financial amounts and payment records are deliberately not in this public codebase —
+enter them privately in the admin CRM after importing. It is idempotent — re-clicking skips existing projects and
+never overwrites your edits. Manual equivalent: `db/seed-initial-projects.sql`.
+
 Lead flow: form → honeypot + Turnstile check → **email first** (Resend) → save to Neon.
 Email-first means a lead is never lost even if the database is unavailable. If neither email
 nor database is configured, the API returns a clear 503 instead of silently dropping the lead.
@@ -89,8 +106,10 @@ Push this code to https://github.com/allabaksh-s-win/SS_Web_App (`main` = produc
      from your password manager). Different from the password.
    Tick **Secret** for both. Never put these in GitHub, chat, or screenshots.
 2. **Redeploy** the app (env changes need a new deploy to take effect).
-3. Open `https://<your-amplify-domain>/admin`, sign in, and you should see the CRM dashboard
-   and leads. Use the tabs for **Clients**, **Projects** and **Follow-ups**. Convert a won lead
+3. Open `https://<your-amplify-domain>/admin` (or the **Admin Login** link in the website
+   footer), sign in, and click **Import initial projects** once to load the current
+   projects/payments. Use the tabs for **Clients**, **Projects**, **Invoices** and
+   **Follow-ups**. Convert a won lead
    to a client from its lead page; archive clients/projects by status (inactive / delivered /
    cancelled) instead of deleting.
    Until both variables are set, `/admin` shows a setup message and stays locked.

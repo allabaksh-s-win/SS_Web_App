@@ -42,11 +42,12 @@ export function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export type AdminTab = "leads" | "clients" | "projects" | "follow-ups";
+export type AdminTab = "leads" | "clients" | "projects" | "invoices" | "follow-ups";
 const TABS: Array<{ key: AdminTab; href: string; label: string }> = [
   { key: "leads", href: "/admin", label: "Dashboard · Leads" },
   { key: "clients", href: "/admin/clients", label: "Clients" },
   { key: "projects", href: "/admin/projects", label: "Projects" },
+  { key: "invoices", href: "/admin/invoices", label: "Invoices" },
   { key: "follow-ups", href: "/admin/follow-ups", label: "Follow-ups" },
 ];
 
@@ -137,6 +138,7 @@ export function SavedErrorNotices({ saved, error }: { saved?: string; error?: st
   const savedText: Record<string, string> = {
     "1": "Saved.", note: "Note added.", created: "Created.", converted: "Lead converted to client.",
     deleted: "Deleted.", done: "Marked done.",
+    imported: "Initial projects imported (existing ones were skipped — safe to click again).",
   };
   const errorText: Record<string, string> = {
     db: "Database error — change was not saved. Please try again.",
@@ -152,6 +154,9 @@ export function SavedErrorNotices({ saved, error }: { saved?: string; error?: st
     currency: "Currency must be a 3-letter code, e.g. USD, INR, AED.",
     progress: "Progress must be a whole number from 0 to 100.",
     url: "Document links must be valid https:// URLs.",
+    filetype: "Invoice file must be a PDF, PNG or JPG.",
+    filesize: "Invoice file is too large — maximum 3 MB.",
+    project: "Please choose a valid project.",
   };
   return (
     <>

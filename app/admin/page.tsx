@@ -4,12 +4,13 @@ import { adminConfigured, isAdmin } from "@/lib/admin-auth";
 import { LEAD_STATUSES, dbConfigured, formatDate, leadStats, listLeads, type Lead } from "@/lib/leads";
 import { clientStats, deliveryStats, followUpCounts, formatMoney, projectStats, type DeliveryStats } from "@/lib/crm";
 import { loginAction } from "./actions";
-import { AdminHeader, Notice, StatusBadge } from "./components";
+import { importInitialProjectsAction } from "./crm-actions";
+import { AdminHeader, Notice, SavedErrorNotices, StatusBadge } from "./components";
 
 export const metadata: Metadata = { title: "Admin — Leads", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
-type Search = { q?: string; status?: string; page?: string; error?: string };
+type Search = { q?: string; status?: string; page?: string; error?: string; saved?: string };
 
 function LoginView({ error }: { error?: string }) {
   const configured = adminConfigured();
@@ -99,6 +100,23 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   return (
     <section className="shell py-12 md:py-16">
       <AdminHeader subtitle="Website enquiries from the Start a Project form, newest first." />
+      <SavedErrorNotices saved={params.saved} error={params.error} />
+      {dbConfigured() && !dbError && (
+        <div className="glass mt-7 flex flex-wrap items-center justify-between gap-4 rounded-3xl px-6 py-5">
+          <div className="max-w-2xl">
+            <h2 className="font-extrabold text-white">Initial projects</h2>
+            <p className="mt-1 text-sm text-mist">
+              One click adds SkoolSy (own product, 75%), Taqaddum Assessments (support),
+              Book Any Boat, EngineersHive, AES App (60%) and GBS Content Development.
+              Amounts and payments are entered privately in the CRM afterwards.
+              Safe to click again — existing projects are skipped.
+            </p>
+          </div>
+          <form action={importInitialProjectsAction}>
+            <button type="submit" className="btn-primary !px-6 !py-3">Import initial projects</button>
+          </form>
+        </div>
+      )}
       {!dbConfigured() ? (
         <div className="mt-8 max-w-3xl"><Notice tone="error">Database not configured: set <strong>DATABASE_URL</strong> (Neon connection string) in Amplify environment variables and redeploy. Leads cannot be shown until then.</Notice></div>
       ) : dbError ? (
