@@ -1,2 +1,100 @@
-# SS_Web_App
-School Shaik Repo
+# School Shaik Web App
+
+Website and core platform for **School Shaik Private Limited** (India head office, serving the
+UAE and clients globally): web and SaaS services, agentic AI, automation and cloud architecture.
+The goal of this site is winning clients and projects.
+
+## Architecture (all free)
+
+| Piece | Service | Cost | Job |
+|---|---|---|---|
+| Code | GitHub (`SS_Web_App`) | $0 | Source, CI trigger |
+| Hosting + API | AWS Amplify Basic (frontend app only — **do not add an Amplify backend**, both free backends are already used by other apps) | $0 | Next.js site, server rendering, `/api/leads`, CDN, HTTPS |
+| Backend database | Neon Free (Postgres) | $0 | CRM data: leads, clients, projects |
+| Email | Resend Free | $0 | Lead notification emails |
+| Spam protection | Cloudflare Turnstile | $0 | Form bot check |
+| Chat | WhatsApp click-to-chat | $0 | UAE enquiries |
+
+Stack: Next.js (App Router) + TypeScript + Tailwind CSS. Admin CRM login (Better Auth, users in
+Neon) is the next step; `/admin` is currently an explanatory placeholder — no fake auth.
+
+Lead flow: form → honeypot + Turnstile check → **email first** (Resend) → save to Neon.
+Email-first means a lead is never lost even if the database is unavailable. If neither email
+nor database is configured, the API returns a clear 503 instead of silently dropping the lead.
+
+## Run locally
+
+```bash
+npm install
+cp .env.example .env.local   # fill what you have; site builds/runs with none set
+npm run dev                  # http://localhost:3000
+npm run build                # production build check
+```
+
+## Setup steps (one time, all free)
+
+### 1. Neon (backend)
+1. Create a free project at neon.com (choose a region close to UAE/India, e.g. Mumbai or Singapore if offered).
+2. Open **SQL Editor**, paste `db/schema.sql`, run it.
+3. Copy the **connection string** — this is your `DATABASE_URL`. Keep it secret.
+
+### 2. Resend (lead emails)
+1. Create a free account at resend.com and an API key → `RESEND_API_KEY`.
+2. Set `LEAD_NOTIFY_EMAIL` to the inbox that should receive enquiries.
+3. For a professional sender, verify your domain in Resend and set
+   `LEAD_FROM_EMAIL=School Shaik <leads@yourdomain.com>`. Until then the default Resend
+   sender is used (delivers only to your own account email).
+
+### 3. Cloudflare Turnstile (spam protection, optional)
+1. Cloudflare dashboard → Turnstile → add site (your domain / Amplify domain).
+2. Site key → `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, secret key → `TURNSTILE_SECRET_KEY`.
+
+### 4. GitHub
+Push this code to https://github.com/allabaksh-s-win/SS_Web_App (`main` = production).
+
+### 5. AWS Amplify (hosting)
+1. Amplify Console → **Create new app → Host web app** → connect GitHub repo `SS_Web_App`, branch `main`.
+2. Amplify detects Next.js and uses `amplify.yml` in this repo. Keep the **Basic (free) plan**.
+   Do **not** add a backend to this app.
+3. App settings → **Environment variables**: set everything from `.env.example` that you have
+   (`DATABASE_URL`, `RESEND_API_KEY`, `LEAD_NOTIFY_EMAIL`, `LEAD_FROM_EMAIL`,
+   `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`,
+   `NEXT_PUBLIC_WHATSAPP_NUMBER`, `NEXT_PUBLIC_SITE_URL`).
+   Note: `NEXT_PUBLIC_*` values are baked in at build time — redeploy after changing them.
+4. Deploy, then test the Start a Project form end to end (email arrives + row in Neon `leads`).
+
+### 6. Domain & HTTPS
+Launch free on the Amplify subdomain, or add your custom domain in Amplify
+(App settings → Domain management) — HTTPS is automatic. A domain itself is the only
+possible cost in this stack. After adding it, update `NEXT_PUBLIC_SITE_URL` and redeploy,
+then submit the sitemap in Google Search Console.
+
+## Backups
+Neon Free restore history is short, so export your leads weekly as your own backup:
+Neon Console → SQL Editor → `SELECT * FROM leads ORDER BY created_at DESC;` → download CSV,
+or `psql "$DATABASE_URL" -c "\copy leads TO 'leads.csv' CSV HEADER"`. Store it somewhere private —
+never in this public repo.
+
+## Placeholders to replace
+- [ ] `NEXT_PUBLIC_WHATSAPP_NUMBER` — UAE WhatsApp number (buttons stay hidden until set)
+- [ ] `LEAD_NOTIFY_EMAIL` / business email, and verified sending domain in Resend
+- [ ] `NEXT_PUBLIC_SITE_URL` — real domain once connected
+- [ ] Logo — `public/logo-horizontal-light.webp` is a placeholder; final logo meaning still
+      to be chosen, then rebuild as clean SVG and replace files in `public/`
+- [ ] Product links and screenshots in `lib/data.ts` (`url: null` + TODO in `/work`)
+- [ ] Privacy/Terms pages — drafts marked for legal review (India DPDP + client markets)
+
+## Free-tier limits to remember
+- Amplify Basic: 25 apps, 100 GB transfer, 1M CDN requests, 5 vCPU-hours build/compute;
+  pauses instead of billing when allowances run out. Keep builds lean.
+- Neon Free: 1 GB Postgres/project, 100 CU-hours compute, 5 GB egress; scales to zero and
+  wakes on query.
+- Resend Free: 3,000 emails/month, 100/day.
+- Other AWS services (Route 53, S3, Bedrock) bill separately — do not connect them without
+  checking cost first. Keep an AWS billing alert on.
+
+## Next steps
+1. Admin CRM at `/admin` with Better Auth (set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`).
+2. Arabic (RTL) landing pages for UAE.
+3. GA4 + Search Console, lead-source tracking.
+4. WhatsApp Business API (official platform, consent-based) when lead volume justifies it.
