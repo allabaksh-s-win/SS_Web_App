@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin-auth";
-import { LEAD_STATUSES, dbConfigured, formatDate, formatDateTime, getLead, getLeadNotes, type LeadNote } from "@/lib/leads";
-import { addNoteAction, updateLeadAction } from "../../actions";
+import { LEAD_STATUSES, dbConfigured, formatDate, formatDateTime, getLead } from "@/lib/leads";
+import { updateLeadAction } from "../../actions";
+import { convertLeadAction } from "../../crm-actions";
+import { findConvertedClient, listActivities, type Activity } from "@/lib/crm";
+import { ActivityForm, ActivityList } from "../../crm-forms";
 import { AdminHeader, Notice, StatusBadge } from "../../components";
 
 export const metadata: Metadata = { title: "Admin — Lead", robots: { index: false, follow: false } };
@@ -32,12 +35,13 @@ export default async function LeadDetailPage({
   if (!Number.isInteger(id) || id <= 0) notFound();
 
   let lead = null;
-  let notes: LeadNote[] = [];
+  let notes: Activity[] = [];
+  let converted: { clientId: number; projectId: number | null } | null = null;
   let dbError = !dbConfigured();
   if (!dbError) {
     try {
       lead = await getLead(id);
-      if (lead) notes = await getLeadNotes(id);
+      if (lead) [notes, converted] = await Promise.all([listActivities({ leadId: id }), findConvertedClient(id)]);
     } catch {
       dbError = true;
     }
@@ -50,13 +54,14 @@ export default async function LeadDetailPage({
       <AdminHeader subtitle="Lead detail, pipeline update and notes." />
       <Link href="/admin" className="mt-6 inline-block text-sm font-bold text-brand-cyan hover:text-white">← All leads</Link>
 
-      {saved && <div className="mt-5 max-w-3xl"><Notice tone="ok">{saved === "note" ? "Note added." : "Lead updated."}</Notice></div>}
+      {saved && <div className="mt-5 max-w-3xl"><Notice tone="ok">{saved === "note" ? "Note added." : saved === "done" ? "Marked done." : "Lead updated."}</Notice></div>}
       {error && (
         <div className="mt-5 max-w-3xl">
           <Notice tone="error">
             {error === "db" ? "Database error — change was not saved. Please try again."
               : error === "date" ? "Please enter a valid follow-up date."
               : error === "note" ? "Please write a note first."
+              : error === "confirm" ? "Please tick the confirmation box to convert this lead."
               : "Please check the values and try again."}
           </Notice>
         </div>
@@ -127,23 +132,47 @@ export default async function LeadDetailPage({
               </div>
             </form>
 
+            <div className="glass rounded-3xl border !border-emerald-400/30 p-7">
+              <h3 className="text-lg font-extrabold text-white">Convert to client</h3>
+              {converted ? (
+                <div className="mt-3 space-y-3 text-sm text-mist">
+                  <p>This lead has already been converted.</p>
+                  <div className="flex flex-wrap gap-3">
+                    <Link href={`/admin/clients/${converted.clientId}`} className="btn-blue !px-5 !py-2.5">View client</Link>
+                    {converted.projectId && (
+                      <Link href={`/admin/projects/${converted.projectId}`} className="btn-ghost !px-5 !py-2.5">View project</Link>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <form action={convertLeadAction} className="mt-4 space-y-4">
+                  <input type="hidden" name="leadId" value={lead.id} />
+                  <p className="text-sm leading-relaxed text-mist">
+                    Creates a client from this lead{lead.status !== "won" ? " and marks the lead won" : ""}.
+                    An existing client with the same email/company is reused instead of duplicated.
+                  </p>
+                  <label className="flex items-start gap-2.5 text-sm text-frost">
+                    <input type="checkbox" name="createProject" value="yes" defaultChecked className="mt-0.5 h-4 w-4 accent-orange-500" />
+                    Also create a project from this enquiry
+                  </label>
+                  <div>
+                    <label className="label" htmlFor="projectName">Project name (optional)</label>
+                    <input className="input" id="projectName" name="projectName" maxLength={200}
+                      placeholder={`${lead.company || lead.name} — ${lead.service || "New project"}`} />
+                  </div>
+                  <label className="flex items-start gap-2.5 text-sm text-frost">
+                    <input type="checkbox" name="confirm" value="yes" required className="mt-0.5 h-4 w-4 accent-orange-500" />
+                    Confirm conversion
+                  </label>
+                  <button type="submit" className="btn-primary w-full">Convert lead to client</button>
+                </form>
+              )}
+            </div>
+
             <div className="glass rounded-3xl p-7">
-              <h3 className="text-lg font-extrabold text-white">Notes</h3>
-              <form action={addNoteAction} className="mt-4 space-y-3">
-                <input type="hidden" name="leadId" value={lead.id} />
-                <label className="label" htmlFor="summary">Add a note</label>
-                <textarea className="input" id="summary" name="summary" rows={3} maxLength={2000} required placeholder="Call outcome, requirements, next step…" />
-                <button type="submit" className="btn-ghost w-full !py-3">Add note</button>
-              </form>
-              <ul className="mt-6 space-y-4">
-                {notes.map((note) => (
-                  <li key={note.id} className="border-l-2 border-brand-cyan/50 pl-4">
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-frost">{note.summary}</p>
-                    <p className="mt-1 text-xs text-mist">{note.type} · {formatDateTime(note.created_at)}</p>
-                  </li>
-                ))}
-                {notes.length === 0 && <li className="text-sm text-mist">No notes yet.</li>}
-              </ul>
+              <h3 className="text-lg font-extrabold text-white">Notes &amp; activities</h3>
+              <ActivityForm returnTo={`/admin/leads/${lead.id}`} leadId={lead.id} />
+              <ActivityList activities={notes} returnTo={`/admin/leads/${lead.id}`} />
             </div>
           </div>
         </div>

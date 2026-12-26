@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { adminConfigured, isAdmin } from "@/lib/admin-auth";
 import { LEAD_STATUSES, dbConfigured, formatDate, leadStats, listLeads, type Lead } from "@/lib/leads";
+import { clientStats, followUpCounts, projectStats } from "@/lib/crm";
 import { loginAction } from "./actions";
 import { AdminHeader, Notice, StatusBadge } from "./components";
 
@@ -19,7 +20,7 @@ function LoginView({ error }: { error?: string }) {
         <div className="relative">
           <p className="eyebrow">Admin CRM</p>
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white">
-            Sign in to view <span className="grad-text">leads</span>
+            Sign in to your <span className="grad-text">CRM</span>
           </h1>
           {!configured ? (
             <div className="mt-6">
@@ -75,9 +76,19 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   let leads: Lead[] = [];
   let total = 0;
   let dbError = false;
+  let crm: { clients: number; activeProjects: number; due: number } | null = null;
   if (dbConfigured()) {
     try {
-      [stats, { leads, total }] = await Promise.all([leadStats(), listLeads({ q, status, page, pageSize: PAGE_SIZE })]);
+      const [leadResult, clientsResult, projectsResult, followUps] = await Promise.all([
+        Promise.all([leadStats(), listLeads({ q, status, page, pageSize: PAGE_SIZE })]),
+        clientStats(), projectStats(), followUpCounts(),
+      ]);
+      [stats, { leads, total }] = leadResult;
+      crm = {
+        clients: clientsResult.byStatus.active ?? 0,
+        activeProjects: projectsResult.active,
+        due: followUps.leadsDue + followUps.activitiesDue,
+      };
     } catch { dbError = true; }
   }
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -92,7 +103,23 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <div className="mt-8 max-w-3xl"><Notice tone="error">Could not load leads from the database right now. Check DATABASE_URL is correct and the Neon project is awake, then refresh.</Notice></div>
       ) : (
         <>
-          <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+          {crm && (
+            <div className="mt-9 grid gap-3 sm:grid-cols-3">
+              <Link href="/admin/clients" className="glass rounded-3xl px-6 py-5 transition hover:border-brand-cyan/50">
+                <div className="text-3xl font-black text-white">{crm.clients}</div>
+                <div className="mt-1 text-xs font-bold uppercase tracking-wider text-mist">Active clients →</div>
+              </Link>
+              <Link href="/admin/projects" className="glass rounded-3xl px-6 py-5 transition hover:border-brand-cyan/50">
+                <div className="text-3xl font-black text-white">{crm.activeProjects}</div>
+                <div className="mt-1 text-xs font-bold uppercase tracking-wider text-mist">Active projects →</div>
+              </Link>
+              <Link href="/admin/follow-ups" className={`glass rounded-3xl px-6 py-5 transition hover:border-brand-orange/60 ${crm.due > 0 ? "!border-brand-orange/60" : ""}`}>
+                <div className="text-3xl font-black text-white">{crm.due}</div>
+                <div className="mt-1 text-xs font-bold uppercase tracking-wider text-mist">Follow-ups due / overdue →</div>
+              </Link>
+            </div>
+          )}
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
             <Link href="/admin" className="glass rounded-2xl px-4 py-3.5 transition hover:border-brand-cyan/50">
               <div className="text-2xl font-black text-white">{stats?.total ?? 0}</div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-mist">Total</div>

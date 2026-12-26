@@ -15,10 +15,12 @@ The goal of this site is winning clients and projects.
 | Spam protection | Cloudflare Turnstile | $0 | Form bot check |
 | Chat | WhatsApp click-to-chat | $0 | Client enquiries (+91 83283 17811 by default) |
 
-Stack: Next.js (App Router) + TypeScript + Tailwind CSS. `/admin` is a password-protected
-leads view (single-admin MVP): pipeline stats, search/filter, lead detail with status/owner/
-follow-up updates, notes, and CSV export. Multi-user login (e.g. Better Auth) can replace the
-shared-password auth later.
+Stack: Next.js (App Router) + TypeScript + Tailwind CSS. `/admin` is a password-protected CRM (single-admin MVP): dashboard with active
+clients/projects and follow-ups due, leads pipeline (search/filter, status/owner/follow-up,
+notes/activities, CSV export), convert lead → client (+ optional project, duplicate-safe),
+clients with contacts, projects with status pipeline, follow-ups page, and CSV exports for
+leads/clients/projects. Multi-user login (e.g. Better Auth) can replace the shared-password
+auth later.
 
 Lead flow: form → honeypot + Turnstile check → **email first** (Resend) → save to Neon.
 Email-first means a lead is never lost even if the database is unavailable. If neither email
@@ -65,14 +67,17 @@ Push this code to https://github.com/allabaksh-s-win/SS_Web_App (`main` = produc
    Note: `NEXT_PUBLIC_*` values are baked in at build time — redeploy after changing them.
 4. Deploy, then test the Start a Project form end to end (email arrives + row in Neon `leads`).
 
-### 6. Admin leads view (`/admin`)
+### 6. Admin CRM (`/admin`)
 1. Amplify Console → your app → App settings → **Environment variables** → add:
    - `ADMIN_PASSWORD` — a strong password only you know (10+ characters; use a password manager).
    - `ADMIN_SESSION_SECRET` — a long random string (16+ characters, e.g. 32+ random characters
      from your password manager). Different from the password.
    Tick **Secret** for both. Never put these in GitHub, chat, or screenshots.
 2. **Redeploy** the app (env changes need a new deploy to take effect).
-3. Open `https://<your-amplify-domain>/admin`, sign in, and you should see your leads.
+3. Open `https://<your-amplify-domain>/admin`, sign in, and you should see the CRM dashboard
+   and leads. Use the tabs for **Clients**, **Projects** and **Follow-ups**. Convert a won lead
+   to a client from its lead page; archive clients/projects by status (inactive / delivered /
+   cancelled) instead of deleting.
    Until both variables are set, `/admin` shows a setup message and stays locked.
 4. Changing `ADMIN_PASSWORD` changes the login password; changing `ADMIN_SESSION_SECRET`
    signs everyone out. Sessions last 7 days; use **Log out** on shared devices.
@@ -84,8 +89,8 @@ possible cost in this stack. After adding it, update `NEXT_PUBLIC_SITE_URL` and 
 then submit the sitemap in Google Search Console.
 
 ## Backups
-Neon Free restore history is short, so export your leads weekly as your own backup:
-`/admin` → **Export CSV**, or Neon Console → SQL Editor → `SELECT * FROM leads ORDER BY created_at DESC;` → download CSV,
+Neon Free restore history is short, so export weekly as your own backup:
+`/admin` → **Export CSV** (also on Clients and Projects tabs), or Neon Console → SQL Editor → `SELECT * FROM leads ORDER BY created_at DESC;` → download CSV,
 or `psql "$DATABASE_URL" -c "\copy leads TO 'leads.csv' CSV HEADER"`. Store it somewhere private —
 never in this public repo.
 
