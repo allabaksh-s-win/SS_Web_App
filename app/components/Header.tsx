@@ -54,7 +54,7 @@ export default function Header({ whatsapp }: { whatsapp: string | null }) {
               key={item.href}
               href={item.href}
               aria-current={isActive(item.href) ? "page" : undefined}
-              className={`relative rounded-full px-5 py-2.5 text-sm font-bold transition duration-300 ${
+              className={`relative whitespace-nowrap rounded-full px-3.5 py-2.5 text-sm font-bold transition duration-300 xl:px-5 ${
                 isActive(item.href)
                   ? "bg-gradient-to-r from-brand-deep via-brand-blue to-brand-cyan text-white shadow-[0_10px_24px_-10px_rgba(17,175,203,0.8)]"
                   : "text-mist hover:bg-white/[0.07] hover:text-white"
@@ -68,20 +68,20 @@ export default function Header({ whatsapp }: { whatsapp: string | null }) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2 xl:gap-2.5">
           {whatsapp ? (
             <a
               href={whatsapp}
               target="_blank"
               rel="noreferrer"
-              className="hidden rounded-full border border-white/15 bg-white/[0.04] px-5 py-2.5 text-sm font-bold text-white transition hover:border-brand-cyan/60 hover:bg-brand-cyan/10 md:block"
+              className="hidden whitespace-nowrap rounded-full border border-white/15 bg-white/[0.04] px-4 py-2.5 text-sm font-bold text-white transition hover:border-brand-cyan/60 hover:bg-brand-cyan/10 md:block xl:px-5"
             >
               WhatsApp
             </a>
           ) : null}
           <Link
             href="/start-a-project"
-            className="btn-primary hidden !px-6 !py-2.5 sm:inline-flex"
+            className="btn-primary hidden whitespace-nowrap !px-5 !py-2.5 sm:inline-flex xl:!px-6"
             aria-current={isActive("/start-a-project") ? "page" : undefined}
           >
             Start a Project
