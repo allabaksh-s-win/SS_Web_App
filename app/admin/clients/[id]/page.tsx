@@ -153,8 +153,8 @@ export default async function ClientDetailPage({
                   <th className="px-4 py-3">Project</th>
                   <th className="hidden px-4 py-3 md:table-cell">Client</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="hidden px-4 py-3 sm:table-cell">Budget</th>
-                  <th className="hidden px-4 py-3 lg:table-cell">Target</th>
+                  <th className="hidden px-4 py-3 sm:table-cell">Payments</th>
+                  <th className="hidden px-4 py-3 lg:table-cell">Next milestone</th>
                 </tr></thead>
                 <tbody>
                   {projects.map((p) => <ProjectRow key={p.id} project={p} />)}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { adminConfigured, isAdmin } from "@/lib/admin-auth";
 import { LEAD_STATUSES, dbConfigured, formatDate, leadStats, listLeads, type Lead } from "@/lib/leads";
-import { clientStats, followUpCounts, projectStats } from "@/lib/crm";
+import { clientStats, deliveryStats, followUpCounts, formatMoney, projectStats, type DeliveryStats } from "@/lib/crm";
 import { loginAction } from "./actions";
 import { AdminHeader, Notice, StatusBadge } from "./components";
 
@@ -77,12 +77,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   let total = 0;
   let dbError = false;
   let crm: { clients: number; activeProjects: number; due: number } | null = null;
+  let delivery: DeliveryStats | null = null;
   if (dbConfigured()) {
     try {
-      const [leadResult, clientsResult, projectsResult, followUps] = await Promise.all([
+      const [leadResult, clientsResult, projectsResult, followUps, deliveryResult] = await Promise.all([
         Promise.all([leadStats(), listLeads({ q, status, page, pageSize: PAGE_SIZE })]),
-        clientStats(), projectStats(), followUpCounts(),
+        clientStats(), projectStats(), followUpCounts(), deliveryStats(),
       ]);
+      delivery = deliveryResult;
       [stats, { leads, total }] = leadResult;
       crm = {
         clients: clientsResult.byStatus.active ?? 0,
@@ -116,6 +118,32 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <Link href="/admin/follow-ups" className={`glass rounded-3xl px-6 py-5 transition hover:border-brand-orange/60 ${crm.due > 0 ? "!border-brand-orange/60" : ""}`}>
                 <div className="text-3xl font-black text-white">{crm.due}</div>
                 <div className="mt-1 text-xs font-bold uppercase tracking-wider text-mist">Follow-ups due / overdue →</div>
+              </Link>
+            </div>
+          )}
+          {delivery && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Link href="/admin/projects?status=in_progress" className="glass rounded-3xl px-6 py-5 transition hover:border-brand-cyan/50">
+                <div className="text-3xl font-black text-white">{delivery.workInProgress}</div>
+                <div className="mt-1 text-xs font-bold uppercase tracking-wider text-mist">Work in progress (in progress + review) →</div>
+              </Link>
+              <Link href="/admin/projects" className={`glass rounded-3xl px-6 py-5 transition hover:border-brand-orange/60 ${delivery.milestonesOverdue > 0 ? "!border-rose-400/60" : ""}`}>
+                <div className="text-3xl font-black text-white">{delivery.milestonesDueSoon}</div>
+                <div className="mt-1 text-xs font-bold uppercase tracking-wider text-mist">
+                  Milestones due ≤7 days{delivery.milestonesOverdue > 0 ? ` · ${delivery.milestonesOverdue} overdue` : ""} →
+                </div>
+              </Link>
+              <Link href="/admin/projects" className={`glass rounded-3xl px-6 py-5 transition hover:border-brand-orange/60 ${delivery.paymentsOverdue > 0 ? "!border-rose-400/60" : ""}`}>
+                <div className="text-3xl font-black text-white">{delivery.paymentsOverdue}</div>
+                <div className="mt-1 text-xs font-bold uppercase tracking-wider text-mist">Payments overdue →</div>
+              </Link>
+              <Link href="/admin/projects" className="glass rounded-3xl px-6 py-5 transition hover:border-brand-cyan/50">
+                <div className="text-xl font-black leading-snug text-white">
+                  {delivery.outstandingByCurrency.length
+                    ? delivery.outstandingByCurrency.map((r) => formatMoney(r.amount, r.currency)).join(" · ")
+                    : formatMoney(0)}
+                </div>
+                <div className="mt-1 text-xs font-bold uppercase tracking-wider text-mist">Payments outstanding →</div>
               </Link>
             </div>
           )}

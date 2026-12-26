@@ -16,6 +16,16 @@ const STATUS_STYLES: Record<string, string> = {
   delivered: "border-emerald-400/50 bg-emerald-400/15 text-emerald-200",
   support: "border-sky-400/40 bg-sky-400/10 text-sky-200",
   cancelled: "border-rose-400/40 bg-rose-400/10 text-rose-200",
+  not_started: "border-white/20 bg-white/5 text-mist",
+  draft: "border-violet-400/40 bg-violet-400/10 text-violet-200",
+  sent: "border-amber-400/40 bg-amber-400/10 text-amber-200",
+  signed: "border-emerald-400/50 bg-emerald-400/15 text-emerald-200",
+  pending: "border-white/20 bg-white/5 text-mist",
+  done: "border-emerald-400/50 bg-emerald-400/15 text-emerald-200",
+  blocked: "border-rose-400/40 bg-rose-400/10 text-rose-200",
+  invoiced: "border-sky-400/40 bg-sky-400/10 text-sky-200",
+  paid: "border-emerald-400/50 bg-emerald-400/15 text-emerald-200",
+  overdue: "border-rose-400/50 bg-rose-400/15 text-rose-200",
 };
 
 export function statusLabel(status: string): string {
@@ -137,6 +147,11 @@ export function SavedErrorNotices({ saved, error }: { saved?: string; error?: st
     confirm: "Please tick the confirmation box to continue.",
     status: "Please choose a valid status.",
     client: "Please choose a valid client.",
+    title: "Please enter a title / label.",
+    amount: "Please enter a valid amount (0 or more).",
+    currency: "Currency must be a 3-letter code, e.g. USD, INR, AED.",
+    progress: "Progress must be a whole number from 0 to 100.",
+    url: "Document links must be valid https:// URLs.",
   };
   return (
     <>

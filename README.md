@@ -19,7 +19,21 @@ Stack: Next.js (App Router) + TypeScript + Tailwind CSS. `/admin` is a password-
 clients/projects and follow-ups due, leads pipeline (search/filter, status/owner/follow-up,
 notes/activities, CSV export), convert lead → client (+ optional project, duplicate-safe),
 clients with contacts, projects with status pipeline, follow-ups page, and CSV exports for
-leads/clients/projects. Multi-user login (e.g. Better Auth) can replace the shared-password
+leads/clients/projects.
+
+Project delivery management: open a project (`/admin/projects/<id>`) for tabs —
+**Overview** (progress, totals, edit), **Timeline & Milestones** (add/edit/delete/mark done,
+overdue highlighting, progress auto-calculated from milestones, manual % fallback),
+**Payments** (advance/milestone/final payments, mark paid, contract total / invoiced / paid /
+outstanding / overdue totals), **Contract & SOW** (contract + SOW status
+not started/draft/sent/signed, signed/agreed dates, agreed scope, deliverables, payment terms,
+https document links), and **Notes**. The projects pipeline shows progress bars, next milestone,
+outstanding/overdue payments and contract/SOW chips; the dashboard shows work in progress,
+milestones due/overdue, overdue payments and outstanding totals by currency.
+Delivery tables/columns (`project_milestones`, `project_payments`, contract/SOW fields on
+`projects`) are created automatically server-side on first project query
+(`ensureDeliverySchema`, idempotent) — or run `db/migration-project-delivery.sql` manually
+in Neon. No extra setup or cost. Multi-user login (e.g. Better Auth) can replace the shared-password
 auth later.
 
 Lead flow: form → honeypot + Turnstile check → **email first** (Resend) → save to Neon.
@@ -39,7 +53,8 @@ npm run build                # production build check
 
 ### 1. Neon (backend)
 1. Create a free project at neon.com (choose a region close to India/your clients, e.g. Mumbai or Singapore if offered).
-2. Open **SQL Editor**, paste `db/schema.sql`, run it.
+2. Open **SQL Editor**, paste `db/schema.sql`, run it. (Includes project delivery tables;
+   existing databases are auto-migrated by the app, see `db/migration-project-delivery.sql`.)
 3. Copy the **connection string** — this is your `DATABASE_URL`. Keep it secret.
 
 ### 2. Resend (lead emails)

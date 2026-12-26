@@ -4,10 +4,13 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { isAdmin } from "@/lib/admin-auth";
 import {
-  ACTIVITY_TYPES, CLIENT_STATUSES, PROJECT_STATUSES, addActivity, convertLeadToClient,
-  createClient, createContact, createProject, deleteContact, getClient, markActivityDone,
-  updateClient, updateContact, updateProject,
-  type ActivityType, type ClientStatus, type ProjectStatus,
+  ACTIVITY_TYPES, CLIENT_STATUSES, DOC_STATUSES, MILESTONE_STATUSES, PAYMENT_STATUSES,
+  PROJECT_STATUSES, addActivity, convertLeadToClient,
+  createClient, createContact, createMilestone, createPayment, createProject, deleteContact,
+  deleteMilestone, deletePayment, getClient, markActivityDone, markMilestoneDone, markPaymentPaid,
+  updateClient, updateContact, updateMilestone, updatePayment, updateProject, updateProjectContract,
+  type ActivityType, type ClientStatus, type DocStatus, type MilestoneStatus,
+  type PaymentStatus, type ProjectStatus,
 } from "@/lib/crm";
 
 async function requireAdmin(): Promise<void> {
@@ -25,6 +28,24 @@ function validDate(value: string | null): boolean {
 }
 function validEmail(value: string | null): boolean {
   return value === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+function amountOf(formData: FormData, field: string): number | null | undefined {
+  const raw = String(formData.get(field) || "").trim().replace(/,/g, "");
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 && n <= 999999999999 ? Math.round(n * 100) / 100 : undefined;
+}
+function currencyOf(formData: FormData): string | null {
+  const raw = String(formData.get("currency") || "USD").trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(raw) ? raw : null;
+}
+function httpsUrl(formData: FormData, field: string): string | null | undefined {
+  const raw = text(formData, field, 1000);
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" ? u.toString() : undefined;
+  } catch { return undefined; }
 }
 function refresh(paths: string[]): void {
   for (const p of paths) revalidatePath(p);
@@ -129,10 +150,20 @@ async function projectInput(formData: FormData, back: string) {
       if (!(await getClient(clientId))) redirect(`${back}?error=client`);
     } catch { redirect(`${back}?error=db`); }
   }
+  const totalAmount = amountOf(formData, "totalAmount");
+  if (totalAmount === undefined) redirect(`${back}?error=amount`);
+  const currency = currencyOf(formData);
+  if (!currency) redirect(`${back}?error=currency`);
+  const progressRaw = String(formData.get("progressPercent") || "0").trim();
+  const progressPercent = Number(progressRaw);
+  if (!Number.isInteger(progressPercent) || progressPercent < 0 || progressPercent > 100) {
+    redirect(`${back}?error=progress`);
+  }
   return {
     clientId, name: name!, service: text(formData, "service", 160),
     status: status as ProjectStatus, budget: text(formData, "budget", 120),
     startDate, targetDate, notes: text(formData, "notes", 4000),
+    totalAmount: totalAmount ?? null, currency: currency!, progressPercent,
   };
 }
 
@@ -158,7 +189,7 @@ export async function updateProjectAction(formData: FormData): Promise<void> {
 }
 
 /* ---------------- Activities / notes / follow-ups ---------------- */
-const RETURN_PATHS = [/^\/admin$/, /^\/admin\/follow-ups$/, /^\/admin\/leads\/\d+$/, /^\/admin\/clients\/\d+$/, /^\/admin\/projects\/\d+$/];
+const RETURN_PATHS = [/^\/admin$/, /^\/admin\/follow-ups$/, /^\/admin\/leads\/\d+$/, /^\/admin\/clients\/\d+$/, /^\/admin\/projects\/\d+(\?tab=(overview|timeline|payments|contract|notes))?$/];
 function safeReturn(formData: FormData): string {
   const raw = String(formData.get("returnTo") || "/admin");
   return RETURN_PATHS.some((re) => re.test(raw)) ? raw : "/admin";
@@ -168,20 +199,20 @@ export async function addActivityAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const back = safeReturn(formData);
   const summary = text(formData, "summary", 2000);
-  if (!summary) redirect(`${back}?error=note`);
+  if (!summary) redirect(`${back}${back.includes("?") ? "&" : "?"}error=note`);
   const typeRaw = String(formData.get("type") || "note");
   const type: ActivityType = (ACTIVITY_TYPES as readonly string[]).includes(typeRaw) ? (typeRaw as ActivityType) : "note";
   const dueDate = text(formData, "dueDate", 10);
-  if (!validDate(dueDate)) redirect(`${back}?error=date`);
+  if (!validDate(dueDate)) redirect(`${back}${back.includes("?") ? "&" : "?"}error=date`);
   const leadId = idOf(formData, "leadId");
   const clientId = idOf(formData, "clientId");
   const projectId = idOf(formData, "projectId");
-  if (!leadId && !clientId && !projectId) redirect(`${back}?error=db`);
+  if (!leadId && !clientId && !projectId) redirect(`${back}${back.includes("?") ? "&" : "?"}error=db`);
   try {
     await addActivity({ leadId, clientId, projectId, type, summary: summary!, dueDate });
-  } catch { redirect(`${back}?error=db`); }
+  } catch { redirect(`${back}${back.includes("?") ? "&" : "?"}error=db`); }
   refresh([back, "/admin/follow-ups"]);
-  redirect(`${back}?saved=note`);
+  redirect(`${back}${back.includes("?") ? "&" : "?"}saved=note`);
 }
 
 export async function markActivityDoneAction(formData: FormData): Promise<void> {
@@ -189,9 +220,9 @@ export async function markActivityDoneAction(formData: FormData): Promise<void> 
   const back = safeReturn(formData);
   const id = idOf(formData, "activityId");
   if (!id) redirect(back);
-  try { await markActivityDone(id); } catch { redirect(`${back}?error=db`); }
+  try { await markActivityDone(id); } catch { redirect(`${back}${back.includes("?") ? "&" : "?"}error=db`); }
   refresh([back, "/admin", "/admin/follow-ups"]);
-  redirect(`${back}?saved=done`);
+  redirect(`${back}${back.includes("?") ? "&" : "?"}saved=done`);
 }
 
 /* ---------------- Convert lead ---------------- */
@@ -211,4 +242,160 @@ export async function convertLeadAction(formData: FormData): Promise<void> {
   redirect(result!.projectId
     ? `/admin/projects/${result!.projectId}?saved=converted`
     : `/admin/clients/${result!.clientId}?saved=converted`);
+}
+
+/* ---------------- Project delivery: contract/SOW, milestones, payments ---------------- */
+const tabBack = (projectId: number, tab: string) => `/admin/projects/${projectId}?tab=${tab}`;
+function refreshProject(projectId: number): void {
+  refresh(["/admin", "/admin/projects", `/admin/projects/${projectId}`]);
+}
+
+export async function updateContractAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const projectId = idOf(formData, "projectId");
+  if (!projectId) redirect("/admin/projects");
+  const back = tabBack(projectId, "contract");
+  const contractStatus = String(formData.get("contractStatus") || "not_started");
+  const sowStatus = String(formData.get("sowStatus") || "not_started");
+  if (!(DOC_STATUSES as readonly string[]).includes(contractStatus)
+    || !(DOC_STATUSES as readonly string[]).includes(sowStatus)) redirect(`${back}&error=status`);
+  const contractUrl = httpsUrl(formData, "contractUrl");
+  const sowUrl = httpsUrl(formData, "sowUrl");
+  if (contractUrl === undefined || sowUrl === undefined) redirect(`${back}&error=url`);
+  const contractSignedDate = text(formData, "contractSignedDate", 10);
+  const sowAgreedDate = text(formData, "sowAgreedDate", 10);
+  if (!validDate(contractSignedDate) || !validDate(sowAgreedDate)) redirect(`${back}&error=date`);
+  try {
+    const ok = await updateProjectContract(projectId, {
+      contractStatus: contractStatus as DocStatus, sowStatus: sowStatus as DocStatus,
+      agreedScope: text(formData, "agreedScope", 8000),
+      deliverables: text(formData, "deliverables", 8000),
+      paymentTerms: text(formData, "paymentTerms", 4000),
+      contractUrl: contractUrl ?? null, sowUrl: sowUrl ?? null,
+      contractSignedDate, sowAgreedDate,
+    });
+    if (!ok) redirect(`${back}&error=db`);
+  } catch { redirect(`${back}&error=db`); }
+  refreshProject(projectId);
+  redirect(`${back}&saved=1`);
+}
+
+function milestoneInput(formData: FormData, back: string) {
+  const title = text(formData, "title", 200);
+  if (!title) redirect(`${back}&error=title`);
+  const status = String(formData.get("status") || "pending");
+  if (!(MILESTONE_STATUSES as readonly string[]).includes(status)) redirect(`${back}&error=status`);
+  const dueDate = text(formData, "dueDate", 10);
+  if (!validDate(dueDate)) redirect(`${back}&error=date`);
+  const sortRaw = Number(formData.get("sortOrder") || 0);
+  const sortOrder = Number.isInteger(sortRaw) ? Math.max(-10000, Math.min(10000, sortRaw)) : 0;
+  return { title: title!, description: text(formData, "description", 4000),
+    dueDate, status: status as MilestoneStatus, sortOrder };
+}
+
+export async function createMilestoneAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const projectId = idOf(formData, "projectId");
+  if (!projectId) redirect("/admin/projects");
+  const back = tabBack(projectId, "timeline");
+  const input = milestoneInput(formData, back);
+  try { await createMilestone(projectId, input); } catch { redirect(`${back}&error=db`); }
+  refreshProject(projectId);
+  redirect(`${back}&saved=created`);
+}
+export async function updateMilestoneAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const projectId = idOf(formData, "projectId");
+  const milestoneId = idOf(formData, "milestoneId");
+  if (!projectId || !milestoneId) redirect("/admin/projects");
+  const back = tabBack(projectId, "timeline");
+  const input = milestoneInput(formData, back);
+  try {
+    if (!(await updateMilestone(milestoneId, projectId, input))) redirect(`${back}&error=db`);
+  } catch { redirect(`${back}&error=db`); }
+  refreshProject(projectId);
+  redirect(`${back}&saved=1`);
+}
+export async function deleteMilestoneAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const projectId = idOf(formData, "projectId");
+  const milestoneId = idOf(formData, "milestoneId");
+  if (!projectId || !milestoneId) redirect("/admin/projects");
+  const back = tabBack(projectId, "timeline");
+  if (formData.get("confirm") !== "yes") redirect(`${back}&error=confirm`);
+  try { await deleteMilestone(milestoneId, projectId); } catch { redirect(`${back}&error=db`); }
+  refreshProject(projectId);
+  redirect(`${back}&saved=deleted`);
+}
+export async function markMilestoneDoneAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const projectId = idOf(formData, "projectId");
+  const milestoneId = idOf(formData, "milestoneId");
+  if (!projectId || !milestoneId) redirect("/admin/projects");
+  const back = tabBack(projectId, "timeline");
+  try { await markMilestoneDone(milestoneId, projectId); } catch { redirect(`${back}&error=db`); }
+  refreshProject(projectId);
+  redirect(`${back}&saved=done`);
+}
+
+function paymentInput(formData: FormData, back: string) {
+  const label = text(formData, "label", 200);
+  if (!label) redirect(`${back}&error=title`);
+  const amount = amountOf(formData, "amount");
+  if (amount === undefined || amount === null) redirect(`${back}&error=amount`);
+  const currency = currencyOf(formData);
+  if (!currency) redirect(`${back}&error=currency`);
+  const status = String(formData.get("status") || "pending");
+  if (!(PAYMENT_STATUSES as readonly string[]).includes(status)) redirect(`${back}&error=status`);
+  const dueDate = text(formData, "dueDate", 10);
+  const paidDate = text(formData, "paidDate", 10);
+  if (!validDate(dueDate) || !validDate(paidDate)) redirect(`${back}&error=date`);
+  return { label: label!, amount: amount!, currency: currency!, dueDate,
+    status: status as PaymentStatus, paidDate,
+    invoiceRef: text(formData, "invoiceRef", 120), notes: text(formData, "notes", 4000) };
+}
+
+export async function createPaymentAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const projectId = idOf(formData, "projectId");
+  if (!projectId) redirect("/admin/projects");
+  const back = tabBack(projectId, "payments");
+  const input = paymentInput(formData, back);
+  try { await createPayment(projectId, input); } catch { redirect(`${back}&error=db`); }
+  refreshProject(projectId);
+  redirect(`${back}&saved=created`);
+}
+export async function updatePaymentAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const projectId = idOf(formData, "projectId");
+  const paymentId = idOf(formData, "paymentId");
+  if (!projectId || !paymentId) redirect("/admin/projects");
+  const back = tabBack(projectId, "payments");
+  const input = paymentInput(formData, back);
+  try {
+    if (!(await updatePayment(paymentId, projectId, input))) redirect(`${back}&error=db`);
+  } catch { redirect(`${back}&error=db`); }
+  refreshProject(projectId);
+  redirect(`${back}&saved=1`);
+}
+export async function deletePaymentAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const projectId = idOf(formData, "projectId");
+  const paymentId = idOf(formData, "paymentId");
+  if (!projectId || !paymentId) redirect("/admin/projects");
+  const back = tabBack(projectId, "payments");
+  if (formData.get("confirm") !== "yes") redirect(`${back}&error=confirm`);
+  try { await deletePayment(paymentId, projectId); } catch { redirect(`${back}&error=db`); }
+  refreshProject(projectId);
+  redirect(`${back}&saved=deleted`);
+}
+export async function markPaymentPaidAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const projectId = idOf(formData, "projectId");
+  const paymentId = idOf(formData, "paymentId");
+  if (!projectId || !paymentId) redirect("/admin/projects");
+  const back = tabBack(projectId, "payments");
+  try { await markPaymentPaid(paymentId, projectId); } catch { redirect(`${back}&error=db`); }
+  refreshProject(projectId);
+  redirect(`${back}&saved=done`);
 }

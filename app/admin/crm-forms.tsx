@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { formatDate, formatDateTime } from "@/lib/leads";
 import {
-  ACTIVITY_TYPES, CLIENT_STATUSES, PROJECT_STATUSES,
-  type Activity, type Client, type Project,
+  ACTIVITY_TYPES, CLIENT_STATUSES, PROJECT_STATUSES, effectiveProgress, formatMoney,
+  isOverdueDate, money, type Activity, type Client, type Project,
 } from "@/lib/crm";
 import { addActivityAction, markActivityDoneAction } from "./crm-actions";
 import { StatusBadge, statusLabel } from "./components";
@@ -57,6 +57,16 @@ export function ProjectFields({ project, clients, presetClientId }: {
         <input className="input" id="p-start" name="startDate" type="date" defaultValue={project?.start_date || ""} /></div>
       <div><label className="label" htmlFor="p-target">Target date</label>
         <input className="input" id="p-target" name="targetDate" type="date" defaultValue={project?.target_date || ""} /></div>
+      <div><label className="label" htmlFor="p-total">Contract total</label>
+        <input className="input" id="p-total" name="totalAmount" type="number" min="0" step="0.01"
+          placeholder="e.g. 15000" defaultValue={project?.total_amount ?? ""} /></div>
+      <div><label className="label" htmlFor="p-currency">Currency</label>
+        <input className="input" id="p-currency" name="currency" maxLength={3}
+          placeholder="USD" defaultValue={project?.currency || "USD"} /></div>
+      <div><label className="label" htmlFor="p-progress">Manual progress %</label>
+        <input className="input" id="p-progress" name="progressPercent" type="number" min="0" max="100" step="1"
+          defaultValue={project?.progress_percent ?? 0} />
+        <p className="mt-1 text-xs text-mist">Used when no milestones exist; milestones auto-calculate progress.</p></div>
       <div className="sm:col-span-2"><label className="label" htmlFor="p-notes">Notes</label>
         <textarea className="input" id="p-notes" name="notes" rows={3} maxLength={4000} defaultValue={project?.notes || ""} /></div>
     </div>
@@ -127,12 +137,35 @@ export function ContactLinks({ email, whatsapp, name }: { email?: string | null;
   );
 }
 
+export function ProgressBar({ value }: { value: number }) {
+  const v = Math.max(0, Math.min(100, value));
+  return (
+    <div className="flex items-center gap-2" aria-label={`Progress ${v}%`}>
+      <div className="h-2 w-24 overflow-hidden rounded-full bg-white/10 sm:w-32">
+        <div className="h-full rounded-full bg-gradient-to-r from-brand-cyan to-brand-orange" style={{ width: `${v}%` }} />
+      </div>
+      <span className="text-xs font-bold text-white">{v}%</span>
+    </div>
+  );
+}
+
 export function ProjectRow({ project }: { project: Project }) {
+  const outstanding = money(project.payment_outstanding);
+  const overdueCount = project.payment_overdue_count ?? 0;
+  const nextOverdue = isOverdueDate(project.next_milestone_due)
+    && project.status !== "delivered" && project.status !== "cancelled";
   return (
     <tr className="border-t border-white/10 transition hover:bg-white/[0.03]">
       <td className="px-4 py-3.5">
         <Link href={`/admin/projects/${project.id}`} className="font-bold text-white hover:text-brand-cyan">{project.name}</Link>
         <div className="text-xs text-mist">{project.service || "—"}</div>
+        <div className="mt-2"><ProgressBar value={effectiveProgress(project)} /></div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <span className="text-[11px] font-bold uppercase tracking-wide text-mist">Contract</span>
+          <StatusBadge status={project.contract_status || "not_started"} />
+          <span className="text-[11px] font-bold uppercase tracking-wide text-mist">SOW</span>
+          <StatusBadge status={project.sow_status || "not_started"} />
+        </div>
       </td>
       <td className="hidden px-4 py-3.5 text-sm text-mist md:table-cell">
         {project.client_id
@@ -140,9 +173,23 @@ export function ProjectRow({ project }: { project: Project }) {
           : "—"}
       </td>
       <td className="px-4 py-3.5"><StatusBadge status={project.status} /></td>
-      <td className="hidden px-4 py-3.5 text-sm text-mist sm:table-cell">{project.budget || "—"}</td>
-      <td className="hidden px-4 py-3.5 text-sm text-mist lg:table-cell">
-        {project.target_date ? formatDate(project.target_date) : "—"}
+      <td className="hidden px-4 py-3.5 text-sm sm:table-cell">
+        {outstanding > 0
+          ? <span className={overdueCount > 0 ? "font-bold text-rose-300" : "text-mist"}>
+              {formatMoney(outstanding, project.currency)} outstanding
+              {overdueCount > 0 && <> · {overdueCount} overdue</>}
+            </span>
+          : <span className="text-mist">{project.total_amount != null
+              ? `${formatMoney(project.total_amount, project.currency)} total`
+              : project.budget || "—"}</span>}
+      </td>
+      <td className="hidden px-4 py-3.5 text-sm lg:table-cell">
+        {project.next_milestone_title
+          ? <span className={nextOverdue ? "font-bold text-rose-300" : "text-mist"}>
+              {project.next_milestone_title}
+              {project.next_milestone_due && <> · {formatDate(project.next_milestone_due)}{nextOverdue ? " (overdue)" : ""}</>}
+            </span>
+          : <span className="text-mist">{project.target_date ? `Target ${formatDate(project.target_date)}` : "—"}</span>}
       </td>
     </tr>
   );

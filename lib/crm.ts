@@ -11,6 +11,13 @@ export const PROJECT_STATUSES = [
 ] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
+export const DOC_STATUSES = ["not_started", "draft", "sent", "signed"] as const;
+export type DocStatus = (typeof DOC_STATUSES)[number];
+export const MILESTONE_STATUSES = ["pending", "in_progress", "done", "blocked"] as const;
+export type MilestoneStatus = (typeof MILESTONE_STATUSES)[number];
+export const PAYMENT_STATUSES = ["pending", "invoiced", "paid", "overdue", "cancelled"] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
 export const ACTIVITY_TYPES = ["note", "call", "email", "whatsapp", "meeting", "proposal", "follow_up"] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
@@ -30,6 +37,26 @@ export type Project = {
   start_date: string | null; target_date: string | null; notes: string | null;
   created_at: string; updated_at: string;
   client_name?: string | null; client_company?: string | null; lead_name?: string | null;
+  contract_status: DocStatus; sow_status: DocStatus;
+  agreed_scope: string | null; deliverables: string | null; payment_terms: string | null;
+  contract_url: string | null; sow_url: string | null;
+  contract_signed_date: string | null; sow_agreed_date: string | null;
+  total_amount: string | number | null; currency: string; progress_percent: number;
+  milestone_total?: number; milestone_done?: number;
+  next_milestone_title?: string | null; next_milestone_due?: string | null;
+  payment_outstanding?: string | number | null; payment_overdue_count?: number;
+  payment_paid_total?: string | number | null;
+};
+export type Milestone = {
+  id: number; project_id: number; title: string; description: string | null;
+  due_date: string | null; status: MilestoneStatus; sort_order: number;
+  completed_at: string | null; created_at: string; updated_at: string;
+};
+export type Payment = {
+  id: number; project_id: number; label: string; amount: string | number;
+  currency: string; due_date: string | null; status: PaymentStatus;
+  paid_date: string | null; invoice_ref: string | null; notes: string | null;
+  created_at: string; updated_at: string;
 };
 export type Activity = {
   id: number; lead_id: number | null; client_id: number | null; project_id: number | null;
@@ -44,6 +71,71 @@ function sql() {
   return neon(url);
 }
 const like = (q: string) => `%${q.replace(/[%_\\]/g, "\\$&")}%`;
+
+/* Delivery schema auto-migration: idempotent, runs once per server process.
+   Mirrors db/migration-project-delivery.sql (also in db/schema.sql). */
+const DELIVERY_DDL = [
+  `ALTER TABLE projects ADD COLUMN IF NOT EXISTS contract_status TEXT NOT NULL DEFAULT 'not_started'
+     CHECK (contract_status IN ('not_started','draft','sent','signed'))`,
+  `ALTER TABLE projects ADD COLUMN IF NOT EXISTS sow_status TEXT NOT NULL DEFAULT 'not_started'
+     CHECK (sow_status IN ('not_started','draft','sent','signed'))`,
+  "ALTER TABLE projects ADD COLUMN IF NOT EXISTS agreed_scope TEXT",
+  "ALTER TABLE projects ADD COLUMN IF NOT EXISTS deliverables TEXT",
+  "ALTER TABLE projects ADD COLUMN IF NOT EXISTS payment_terms TEXT",
+  "ALTER TABLE projects ADD COLUMN IF NOT EXISTS contract_url TEXT",
+  "ALTER TABLE projects ADD COLUMN IF NOT EXISTS sow_url TEXT",
+  "ALTER TABLE projects ADD COLUMN IF NOT EXISTS contract_signed_date DATE",
+  "ALTER TABLE projects ADD COLUMN IF NOT EXISTS sow_agreed_date DATE",
+  "ALTER TABLE projects ADD COLUMN IF NOT EXISTS total_amount NUMERIC(14,2)",
+  "ALTER TABLE projects ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'USD'",
+  `ALTER TABLE projects ADD COLUMN IF NOT EXISTS progress_percent INT NOT NULL DEFAULT 0
+     CHECK (progress_percent >= 0 AND progress_percent <= 100)`,
+  `CREATE TABLE IF NOT EXISTS project_milestones (
+     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+     project_id BIGINT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+     title TEXT NOT NULL, description TEXT, due_date DATE,
+     status TEXT NOT NULL DEFAULT 'pending'
+       CHECK (status IN ('pending','in_progress','done','blocked')),
+     sort_order INT NOT NULL DEFAULT 0, completed_at TIMESTAMPTZ,
+     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+     updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  "CREATE INDEX IF NOT EXISTS project_milestones_project_idx ON project_milestones (project_id, sort_order, due_date)",
+  `CREATE TABLE IF NOT EXISTS project_payments (
+     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+     project_id BIGINT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+     label TEXT NOT NULL, amount NUMERIC(14,2) NOT NULL DEFAULT 0,
+     currency TEXT NOT NULL DEFAULT 'USD', due_date DATE,
+     status TEXT NOT NULL DEFAULT 'pending'
+       CHECK (status IN ('pending','invoiced','paid','overdue','cancelled')),
+     paid_date DATE, invoice_ref TEXT, notes TEXT,
+     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+     updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  "CREATE INDEX IF NOT EXISTS project_payments_project_idx ON project_payments (project_id, due_date)",
+];
+let deliveryReady: Promise<void> | null = null;
+export function ensureDeliverySchema(): Promise<void> {
+  if (!deliveryReady) {
+    deliveryReady = (async () => {
+      const db = sql();
+      for (const stmt of DELIVERY_DDL) await db.query(stmt);
+    })().catch((err) => { deliveryReady = null; throw err; });
+  }
+  return deliveryReady;
+}
+export const money = (v: string | number | null | undefined): number => {
+  const n = Number(v ?? 0); return Number.isFinite(n) ? n : 0;
+};
+export function formatMoney(v: string | number | null | undefined, currency = "USD"): string {
+  try {
+    return new Intl.NumberFormat("en", { style: "currency", currency: currency || "USD", maximumFractionDigits: 2 }).format(money(v));
+  } catch { return `${currency || "USD"} ${money(v).toFixed(2)}`; }
+}
+export function effectiveProgress(p: Project): number {
+  if ((p.milestone_total ?? 0) > 0) return Math.round(((p.milestone_done ?? 0) / (p.milestone_total ?? 1)) * 100);
+  return Math.max(0, Math.min(100, p.progress_percent ?? 0));
+}
+export const isOverdueDate = (d: string | null | undefined): boolean =>
+  !!d && d < new Date().toISOString().slice(0, 10);
 
 /* ---------------- Clients ---------------- */
 const CLIENT_COLS = "id, name, company, email, whatsapp, country, status, notes, created_at, updated_at";
@@ -129,7 +221,23 @@ export async function deleteContact(id: number, clientId: number): Promise<boole
 /* ---------------- Projects ---------------- */
 const PROJECT_SELECT = `p.id, p.client_id, p.lead_id, p.name, p.service, p.status, p.budget,
   p.start_date::text AS start_date, p.target_date::text AS target_date, p.notes, p.created_at, p.updated_at,
-  c.name AS client_name, c.company AS client_company, l.name AS lead_name`;
+  p.contract_status, p.sow_status, p.agreed_scope, p.deliverables, p.payment_terms,
+  p.contract_url, p.sow_url, p.contract_signed_date::text AS contract_signed_date,
+  p.sow_agreed_date::text AS sow_agreed_date, p.total_amount, p.currency, p.progress_percent,
+  c.name AS client_name, c.company AS client_company, l.name AS lead_name,
+  (SELECT count(*)::int FROM project_milestones m WHERE m.project_id = p.id) AS milestone_total,
+  (SELECT count(*)::int FROM project_milestones m WHERE m.project_id = p.id AND m.status = 'done') AS milestone_done,
+  (SELECT m.title FROM project_milestones m WHERE m.project_id = p.id AND m.status <> 'done'
+     ORDER BY m.due_date NULLS LAST, m.sort_order, m.id LIMIT 1) AS next_milestone_title,
+  (SELECT m.due_date::text FROM project_milestones m WHERE m.project_id = p.id AND m.status <> 'done'
+     ORDER BY m.due_date NULLS LAST, m.sort_order, m.id LIMIT 1) AS next_milestone_due,
+  (SELECT COALESCE(sum(pp.amount),0) FROM project_payments pp WHERE pp.project_id = p.id
+     AND pp.status IN ('pending','invoiced','overdue')) AS payment_outstanding,
+  (SELECT COALESCE(sum(pp.amount),0) FROM project_payments pp WHERE pp.project_id = p.id
+     AND pp.status = 'paid') AS payment_paid_total,
+  (SELECT count(*)::int FROM project_payments pp WHERE pp.project_id = p.id
+     AND (pp.status = 'overdue' OR (pp.status IN ('pending','invoiced') AND pp.due_date < CURRENT_DATE)))
+     AS payment_overdue_count`;
 const PROJECT_FROM = "FROM projects p LEFT JOIN clients c ON c.id = p.client_id LEFT JOIN leads l ON l.id = p.lead_id";
 
 function projectFilters(q: string, status: string, clientId: number | null) {
@@ -141,6 +249,7 @@ function projectFilters(q: string, status: string, clientId: number | null) {
   return { where: clauses.length ? `WHERE ${clauses.join(" AND ")}` : "", params };
 }
 export async function listProjects(opts: { q: string; status: string; clientId: number | null; page: number; pageSize: number }) {
+  await ensureDeliverySchema();
   const { where, params } = projectFilters(opts.q, opts.status, opts.clientId); const db = sql();
   const count = (await db.query(`SELECT count(*)::int AS n ${PROJECT_FROM} ${where}`, params)) as Array<{ n: number }>;
   const projects = (await db.query(
@@ -149,6 +258,7 @@ export async function listProjects(opts: { q: string; status: string; clientId: 
   return { projects, total: count[0]?.n ?? 0 };
 }
 export async function projectStats() {
+  await ensureDeliverySchema();
   const rows = (await sql().query("SELECT status, count(*)::int AS n FROM projects GROUP BY status")) as Array<{ status: string; n: number }>;
   const byStatus: Record<string, number> = {}; let total = 0;
   for (const r of rows) { byStatus[r.status] = r.n; total += r.n; }
@@ -156,29 +266,38 @@ export async function projectStats() {
   return { total, byStatus, active };
 }
 export async function getProject(id: number): Promise<Project | null> {
+  await ensureDeliverySchema();
   const rows = (await sql().query(`SELECT ${PROJECT_SELECT} ${PROJECT_FROM} WHERE p.id = $1`, [id])) as Project[];
   return rows[0] ?? null;
 }
 export async function listClientProjects(clientId: number): Promise<Project[]> {
+  await ensureDeliverySchema();
   return (await sql().query(
     `SELECT ${PROJECT_SELECT} ${PROJECT_FROM} WHERE p.client_id = $1 ORDER BY p.updated_at DESC`, [clientId])) as Project[];
 }
-export type ProjectInput = { clientId: number | null; leadId: number | null; name: string; service: string | null; status: ProjectStatus; budget: string | null; startDate: string | null; targetDate: string | null; notes: string | null };
+export type ProjectInput = { clientId: number | null; leadId: number | null; name: string; service: string | null; status: ProjectStatus; budget: string | null; startDate: string | null; targetDate: string | null; notes: string | null;
+  totalAmount?: number | null; currency?: string; progressPercent?: number };
 export async function createProject(f: ProjectInput): Promise<number> {
+  await ensureDeliverySchema();
   const rows = (await sql().query(
-    `INSERT INTO projects (client_id, lead_id, name, service, status, budget, start_date, target_date, notes)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-    [f.clientId, f.leadId, f.name, f.service, f.status, f.budget, f.startDate, f.targetDate, f.notes])) as Array<{ id: number }>;
+    `INSERT INTO projects (client_id, lead_id, name, service, status, budget, start_date, target_date, notes, total_amount, currency, progress_percent)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+    [f.clientId, f.leadId, f.name, f.service, f.status, f.budget, f.startDate, f.targetDate, f.notes,
+     f.totalAmount ?? null, f.currency || "USD", f.progressPercent ?? 0])) as Array<{ id: number }>;
   return rows[0].id;
 }
 export async function updateProject(id: number, f: Omit<ProjectInput, "leadId">): Promise<boolean> {
+  await ensureDeliverySchema();
   const rows = (await sql().query(
-    `UPDATE projects SET client_id=$1, name=$2, service=$3, status=$4, budget=$5, start_date=$6, target_date=$7, notes=$8, updated_at=now()
-     WHERE id=$9 RETURNING id`,
-    [f.clientId, f.name, f.service, f.status, f.budget, f.startDate, f.targetDate, f.notes, id])) as Array<{ id: number }>;
+    `UPDATE projects SET client_id=$1, name=$2, service=$3, status=$4, budget=$5, start_date=$6, target_date=$7, notes=$8,
+       total_amount=$9, currency=$10, progress_percent=$11, updated_at=now()
+     WHERE id=$12 RETURNING id`,
+    [f.clientId, f.name, f.service, f.status, f.budget, f.startDate, f.targetDate, f.notes,
+     f.totalAmount ?? null, f.currency || "USD", f.progressPercent ?? 0, id])) as Array<{ id: number }>;
   return rows.length > 0;
 }
 export async function exportProjects(q: string, status: string, clientId: number | null): Promise<Project[]> {
+  await ensureDeliverySchema();
   const { where, params } = projectFilters(q, status, clientId);
   return (await sql().query(
     `SELECT ${PROJECT_SELECT} ${PROJECT_FROM} ${where} ORDER BY p.created_at DESC LIMIT 5000`, params)) as Project[];
@@ -300,6 +419,156 @@ export async function convertLeadToClient(
   }
   await db.query("UPDATE leads SET status='won', next_follow_up=NULL, updated_at=now() WHERE id=$1", [leadId]);
   return { clientId, projectId, already: false };
+}
+
+
+/* ---------------- Project delivery: contract/SOW, milestones, payments ---------------- */
+export type ContractInput = {
+  contractStatus: DocStatus; sowStatus: DocStatus;
+  agreedScope: string | null; deliverables: string | null; paymentTerms: string | null;
+  contractUrl: string | null; sowUrl: string | null;
+  contractSignedDate: string | null; sowAgreedDate: string | null;
+};
+export async function updateProjectContract(id: number, f: ContractInput): Promise<boolean> {
+  await ensureDeliverySchema();
+  const rows = (await sql().query(
+    `UPDATE projects SET contract_status=$1, sow_status=$2, agreed_scope=$3, deliverables=$4,
+       payment_terms=$5, contract_url=$6, sow_url=$7, contract_signed_date=$8, sow_agreed_date=$9,
+       updated_at=now() WHERE id=$10 RETURNING id`,
+    [f.contractStatus, f.sowStatus, f.agreedScope, f.deliverables, f.paymentTerms,
+     f.contractUrl, f.sowUrl, f.contractSignedDate, f.sowAgreedDate, id])) as Array<{ id: number }>;
+  return rows.length > 0;
+}
+
+const MILESTONE_COLS = "id, project_id, title, description, due_date::text AS due_date, status, sort_order, completed_at, created_at, updated_at";
+export async function listMilestones(projectId: number): Promise<Milestone[]> {
+  await ensureDeliverySchema();
+  return (await sql().query(
+    `SELECT ${MILESTONE_COLS} FROM project_milestones WHERE project_id=$1
+     ORDER BY sort_order, due_date NULLS LAST, id`, [projectId])) as Milestone[];
+}
+export type MilestoneInput = { title: string; description: string | null; dueDate: string | null; status: MilestoneStatus; sortOrder: number };
+export async function createMilestone(projectId: number, f: MilestoneInput): Promise<number> {
+  await ensureDeliverySchema();
+  const rows = (await sql().query(
+    `INSERT INTO project_milestones (project_id, title, description, due_date, status, sort_order, completed_at)
+     VALUES ($1,$2,$3,$4,$5,$6, CASE WHEN $5='done' THEN now() ELSE NULL END) RETURNING id`,
+    [projectId, f.title, f.description, f.dueDate, f.status, f.sortOrder])) as Array<{ id: number }>;
+  await sql().query("UPDATE projects SET updated_at=now() WHERE id=$1", [projectId]);
+  return rows[0].id;
+}
+export async function updateMilestone(id: number, projectId: number, f: MilestoneInput): Promise<boolean> {
+  await ensureDeliverySchema();
+  const rows = (await sql().query(
+    `UPDATE project_milestones SET title=$1, description=$2, due_date=$3, status=$4, sort_order=$5,
+       completed_at = CASE WHEN $4='done' THEN COALESCE(completed_at, now()) ELSE NULL END,
+       updated_at=now() WHERE id=$6 AND project_id=$7 RETURNING id`,
+    [f.title, f.description, f.dueDate, f.status, f.sortOrder, id, projectId])) as Array<{ id: number }>;
+  if (rows.length) await sql().query("UPDATE projects SET updated_at=now() WHERE id=$1", [projectId]);
+  return rows.length > 0;
+}
+export async function deleteMilestone(id: number, projectId: number): Promise<boolean> {
+  await ensureDeliverySchema();
+  const rows = (await sql().query(
+    "DELETE FROM project_milestones WHERE id=$1 AND project_id=$2 RETURNING id", [id, projectId])) as Array<{ id: number }>;
+  return rows.length > 0;
+}
+export async function markMilestoneDone(id: number, projectId: number): Promise<boolean> {
+  await ensureDeliverySchema();
+  const rows = (await sql().query(
+    `UPDATE project_milestones SET status='done', completed_at=now(), updated_at=now()
+     WHERE id=$1 AND project_id=$2 RETURNING id`, [id, projectId])) as Array<{ id: number }>;
+  if (rows.length) await sql().query("UPDATE projects SET updated_at=now() WHERE id=$1", [projectId]);
+  return rows.length > 0;
+}
+
+const PAYMENT_COLS = "id, project_id, label, amount, currency, due_date::text AS due_date, status, paid_date::text AS paid_date, invoice_ref, notes, created_at, updated_at";
+export async function listPayments(projectId: number): Promise<Payment[]> {
+  await ensureDeliverySchema();
+  return (await sql().query(
+    `SELECT ${PAYMENT_COLS} FROM project_payments WHERE project_id=$1
+     ORDER BY due_date NULLS LAST, id`, [projectId])) as Payment[];
+}
+export type PaymentInput = { label: string; amount: number; currency: string; dueDate: string | null;
+  status: PaymentStatus; paidDate: string | null; invoiceRef: string | null; notes: string | null };
+export async function createPayment(projectId: number, f: PaymentInput): Promise<number> {
+  await ensureDeliverySchema();
+  const rows = (await sql().query(
+    `INSERT INTO project_payments (project_id, label, amount, currency, due_date, status, paid_date, invoice_ref, notes)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+    [projectId, f.label, f.amount, f.currency, f.dueDate, f.status,
+     f.status === "paid" ? f.paidDate : null, f.invoiceRef, f.notes])) as Array<{ id: number }>;
+  await sql().query("UPDATE projects SET updated_at=now() WHERE id=$1", [projectId]);
+  return rows[0].id;
+}
+export async function updatePayment(id: number, projectId: number, f: PaymentInput): Promise<boolean> {
+  await ensureDeliverySchema();
+  const rows = (await sql().query(
+    `UPDATE project_payments SET label=$1, amount=$2, currency=$3, due_date=$4, status=$5,
+       paid_date=$6, invoice_ref=$7, notes=$8, updated_at=now()
+     WHERE id=$9 AND project_id=$10 RETURNING id`,
+    [f.label, f.amount, f.currency, f.dueDate, f.status,
+     f.status === "paid" ? f.paidDate : null, f.invoiceRef, f.notes, id, projectId])) as Array<{ id: number }>;
+  if (rows.length) await sql().query("UPDATE projects SET updated_at=now() WHERE id=$1", [projectId]);
+  return rows.length > 0;
+}
+export async function deletePayment(id: number, projectId: number): Promise<boolean> {
+  await ensureDeliverySchema();
+  const rows = (await sql().query(
+    "DELETE FROM project_payments WHERE id=$1 AND project_id=$2 RETURNING id", [id, projectId])) as Array<{ id: number }>;
+  return rows.length > 0;
+}
+export async function markPaymentPaid(id: number, projectId: number): Promise<boolean> {
+  await ensureDeliverySchema();
+  const rows = (await sql().query(
+    `UPDATE project_payments SET status='paid', paid_date=COALESCE(paid_date, CURRENT_DATE), updated_at=now()
+     WHERE id=$1 AND project_id=$2 RETURNING id`, [id, projectId])) as Array<{ id: number }>;
+  if (rows.length) await sql().query("UPDATE projects SET updated_at=now() WHERE id=$1", [projectId]);
+  return rows.length > 0;
+}
+
+export type PaymentTotals = { invoiced: number; paid: number; outstanding: number; overdue: number; overdueCount: number };
+export function paymentTotals(payments: Payment[]): PaymentTotals {
+  const t: PaymentTotals = { invoiced: 0, paid: 0, outstanding: 0, overdue: 0, overdueCount: 0 };
+  for (const pay of payments) {
+    const amt = money(pay.amount);
+    if (pay.status === "invoiced" || pay.status === "paid" || pay.status === "overdue") t.invoiced += amt;
+    if (pay.status === "paid") t.paid += amt;
+    if (pay.status === "pending" || pay.status === "invoiced" || pay.status === "overdue") t.outstanding += amt;
+    if (pay.status === "overdue" || ((pay.status === "pending" || pay.status === "invoiced") && isOverdueDate(pay.due_date))) {
+      t.overdue += amt; t.overdueCount += 1;
+    }
+  }
+  return t;
+}
+
+export type DeliveryStats = {
+  workInProgress: number; milestonesDueSoon: number; milestonesOverdue: number;
+  paymentsOverdue: number;
+  outstandingByCurrency: Array<{ currency: string; amount: string | number }>;
+};
+export async function deliveryStats(): Promise<DeliveryStats> {
+  await ensureDeliverySchema();
+  const db = sql();
+  const counts = (await db.query(
+    `SELECT
+       (SELECT count(*)::int FROM projects WHERE status IN ('in_progress','review')) AS wip,
+       (SELECT count(*)::int FROM project_milestones WHERE status <> 'done'
+          AND due_date IS NOT NULL AND due_date <= CURRENT_DATE + 7) AS ms_due,
+       (SELECT count(*)::int FROM project_milestones WHERE status <> 'done'
+          AND due_date < CURRENT_DATE) AS ms_overdue,
+       (SELECT count(*)::int FROM project_payments
+          WHERE status = 'overdue' OR (status IN ('pending','invoiced') AND due_date < CURRENT_DATE)) AS pay_overdue`)) as Array<{ wip: number; ms_due: number; ms_overdue: number; pay_overdue: number }>;
+  const outstanding = (await db.query(
+    `SELECT currency, COALESCE(sum(amount),0) AS amount FROM project_payments
+     WHERE status IN ('pending','invoiced','overdue') GROUP BY currency ORDER BY currency`)) as Array<{ currency: string; amount: string | number }>;
+  return {
+    workInProgress: counts[0]?.wip ?? 0,
+    milestonesDueSoon: counts[0]?.ms_due ?? 0,
+    milestonesOverdue: counts[0]?.ms_overdue ?? 0,
+    paymentsOverdue: counts[0]?.pay_overdue ?? 0,
+    outstandingByCurrency: outstanding.filter((r) => money(r.amount) > 0),
+  };
 }
 
 /* ---------------- CSV ---------------- */
