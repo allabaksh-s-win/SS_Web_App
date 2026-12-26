@@ -3,6 +3,7 @@ import Link from "next/link";
 import { services, products, engagementModels, processSteps } from "@/lib/data";
 import { whatsappLink } from "@/lib/site";
 import { ProductTabs, ServiceTabs } from "./components/Tabs";
+import IndustriesCarousel from "./components/IndustriesCarousel";
 import { CtaBand } from "./components/Shared";
 
 export const metadata: Metadata = {
@@ -32,8 +33,8 @@ export default function HomePage() {
               We build web, SaaS and <span className="grad-text">agentic AI</span> products that win customers.
             </h1>
             <p className="lede mt-6 max-w-2xl">
-              Full-stack developers and cloud architects, head office in India, serving businesses in the
-              clients worldwide — from first MVP to platforms that scale.
+              Full-stack developers and cloud architects, head office in India, serving clients
+              worldwide — from first MVP to platforms that scale.
             </p>
             <div className="mt-9 flex flex-wrap gap-3.5">
               <Link href="/start-a-project" className="btn-primary">
@@ -55,23 +56,26 @@ export default function HomePage() {
           <div className="relative mx-auto w-full max-w-md lg:max-w-none">
             <div className="absolute -inset-6 rounded-[2.5rem] bg-gradient-to-br from-brand-cyan/25 via-transparent to-brand-orange/25 blur-2xl" aria-hidden="true" />
             <div className="glass relative overflow-hidden rounded-[2rem] p-4">
-              <div className="logo-stage rounded-[1.6rem] p-8 sm:p-10">
+              <div className="logo-stage rounded-[1.6rem] px-8 py-6 sm:px-10 sm:py-7">
                 {/* Original School Shaik logo, used exactly as supplied. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto w-full max-w-sm" />
+                <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto w-full max-w-[17rem]" />
               </div>
-              <div className="grid grid-cols-3 divide-x divide-white/10 px-2 py-5 text-center">
+
+              <IndustriesCarousel />
+
+              <div className="mt-4 grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 px-2 pb-2 pt-4 text-center">
                 <div>
-                  <p className="text-2xl font-black text-white">{services.length}</p>
-                  <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Services</p>
+                  <p className="text-xl font-black text-white">{services.length}</p>
+                  <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Services</p>
                 </div>
                 <div>
-                  <p className="text-2xl font-black text-white">{products.length}</p>
-                  <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Products built</p>
+                  <p className="text-xl font-black text-white">{products.length}</p>
+                  <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Products built</p>
                 </div>
                 <div>
-                  <p className="grad-text text-2xl font-black">Global</p>
-                  <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Client reach</p>
+                  <p className="grad-text text-xl font-black">Global</p>
+                  <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Client reach</p>
                 </div>
               </div>
             </div>

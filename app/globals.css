@@ -124,3 +124,14 @@ select.input option { background: #0b1122; color: #eef3ff; }
 .logo-img {
   filter: drop-shadow(0 2px 12px rgba(17, 175, 203, 0.38)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.35));
 }
+
+/* Industries carousel */
+@keyframes industry-in-next { from { opacity: 0; transform: translateX(34px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes industry-in-prev { from { opacity: 0; transform: translateX(-34px) scale(.985); } to { opacity: 1; transform: none; } }
+.industry-slide-next { animation: industry-in-next .55s cubic-bezier(.22,.8,.3,1) both; }
+.industry-slide-prev { animation: industry-in-prev .55s cubic-bezier(.22,.8,.3,1) both; }
+@keyframes industry-progress { from { width: 0; } to { width: 100%; } }
+.industry-progress { animation: industry-progress 3.5s linear both; }
+@media (prefers-reduced-motion: reduce) {
+  .industry-slide-next, .industry-slide-prev, .industry-progress { animation: none; }
+}
