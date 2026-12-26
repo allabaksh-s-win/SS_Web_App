@@ -1,36 +1,154 @@
 import type { Metadata } from "next";
-import { PageHero } from "../components/Shared";
+import Link from "next/link";
+import { adminConfigured, isAdmin } from "@/lib/admin-auth";
+import { LEAD_STATUSES, dbConfigured, formatDate, leadStats, listLeads, type Lead } from "@/lib/leads";
+import { loginAction } from "./actions";
+import { AdminHeader, Notice, StatusBadge } from "./components";
 
-export const metadata: Metadata = {
-  title: "Admin",
-  robots: { index: false, follow: false },
-};
+export const metadata: Metadata = { title: "Admin — Leads", robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
+const PAGE_SIZE = 25;
+type Search = { q?: string; status?: string; page?: string; error?: string };
 
-export default function AdminPage() {
+function LoginView({ error }: { error?: string }) {
+  const configured = adminConfigured();
   return (
-    <>
-      <PageHero eyebrow="Admin" title={<>Admin <span className="grad-text">CRM</span></>} />
-      <section className="shell pb-24 md:pb-32">
-        <div className="glass relative max-w-3xl overflow-hidden rounded-[2rem] p-8 sm:p-12">
-          <div className="grid-bg pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
-          <div className="relative">
-            <span className="chip">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-orange shadow-[0_0_10px_rgba(236,129,36,1)]" aria-hidden="true" />
-              Next build step
-            </span>
-            <p className="mt-6 leading-relaxed text-mist">
-              The CRM login is the next build step. It will use Better Auth running in this app, with
-              users, leads, clients and projects stored in Neon Postgres.
-            </p>
-            <p className="mt-4 leading-relaxed text-mist">
-              Until then, website enquiries are delivered by email and saved to the Neon{" "}
-              <code className="rounded-md border border-white/12 bg-ink-2 px-1.5 py-0.5 font-semibold text-brand-cyan">leads</code> table once the environment variables
-              in <code className="rounded-md border border-white/12 bg-ink-2 px-1.5 py-0.5 font-semibold text-brand-cyan">.env.example</code> are configured. See the
-              README for setup steps.
-            </p>
-          </div>
+    <section className="shell py-16 md:py-24">
+      <div className="glass relative mx-auto max-w-md overflow-hidden rounded-[2rem] p-8 sm:p-10">
+        <div className="grid-bg pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
+        <div className="relative">
+          <p className="eyebrow">Admin CRM</p>
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white">
+            Sign in to view <span className="grad-text">leads</span>
+          </h1>
+          {!configured ? (
+            <div className="mt-6">
+              <Notice tone="error">
+                Admin is not configured yet. In AWS Amplify → App settings → Environment variables, set{" "}
+                <strong>ADMIN_PASSWORD</strong> (strong password, 10+ characters) and{" "}
+                <strong>ADMIN_SESSION_SECRET</strong> (long random secret, 16+ characters), then redeploy.
+                Access stays locked until both are set.
+              </Notice>
+            </div>
+          ) : (
+            <>
+              {error === "invalid" && <div className="mt-6"><Notice tone="error">Incorrect password. Please try again.</Notice></div>}
+              {error === "locked" && <div className="mt-6"><Notice tone="error">Too many attempts. Please wait 10 minutes and try again.</Notice></div>}
+              <form action={loginAction} className="mt-7 space-y-4">
+                <div>
+                  <label className="label" htmlFor="password">Admin password</label>
+                  <input className="input" id="password" name="password" type="password" autoComplete="current-password" required autoFocus />
+                </div>
+                <button type="submit" className="btn-primary w-full">Sign in</button>
+              </form>
+            </>
+          )}
         </div>
-      </section>
-    </>
+      </div>
+    </section>
+  );
+}
+
+function LeadRow({ lead }: { lead: Lead }) {
+  return (
+    <tr className="border-t border-white/10 transition hover:bg-white/[0.03]">
+      <td className="px-4 py-3.5">
+        <Link href={`/admin/leads/${lead.id}`} className="font-bold text-white hover:text-brand-cyan">{lead.name}</Link>
+        <div className="text-xs text-mist">{lead.company || lead.email}</div>
+      </td>
+      <td className="hidden px-4 py-3.5 text-sm text-mist md:table-cell">{lead.service || "—"}</td>
+      <td className="hidden px-4 py-3.5 text-sm text-mist lg:table-cell">{lead.country || "—"}</td>
+      <td className="hidden px-4 py-3.5 text-sm text-mist sm:table-cell">{lead.budget || "—"}</td>
+      <td className="px-4 py-3.5"><StatusBadge status={lead.status} /></td>
+      <td className="hidden px-4 py-3.5 text-sm text-mist md:table-cell">{formatDate(lead.created_at)}</td>
+    </tr>
+  );
+}
+
+export default async function AdminPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const params = await searchParams;
+  if (!(await isAdmin())) return <LoginView error={params.error} />;
+  const q = (params.q || "").trim().slice(0, 120);
+  const status = (LEAD_STATUSES as readonly string[]).includes(params.status || "") ? params.status! : "";
+  const page = Math.max(1, Math.min(1000, Number(params.page) || 1));
+  let stats: { total: number; byStatus: Record<string, number> } | null = null;
+  let leads: Lead[] = [];
+  let total = 0;
+  let dbError = false;
+  if (dbConfigured()) {
+    try {
+      [stats, { leads, total }] = await Promise.all([leadStats(), listLeads({ q, status, page, pageSize: PAGE_SIZE })]);
+    } catch { dbError = true; }
+  }
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const qs = (p: number) => `/admin?${new URLSearchParams({ ...(q && { q }), ...(status && { status }), page: String(p) })}`;
+  const exportQs = new URLSearchParams({ ...(q && { q }), ...(status && { status }) }).toString();
+  return (
+    <section className="shell py-12 md:py-16">
+      <AdminHeader subtitle="Website enquiries from the Start a Project form, newest first." />
+      {!dbConfigured() ? (
+        <div className="mt-8 max-w-3xl"><Notice tone="error">Database not configured: set <strong>DATABASE_URL</strong> (Neon connection string) in Amplify environment variables and redeploy. Leads cannot be shown until then.</Notice></div>
+      ) : dbError ? (
+        <div className="mt-8 max-w-3xl"><Notice tone="error">Could not load leads from the database right now. Check DATABASE_URL is correct and the Neon project is awake, then refresh.</Notice></div>
+      ) : (
+        <>
+          <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+            <Link href="/admin" className="glass rounded-2xl px-4 py-3.5 transition hover:border-brand-cyan/50">
+              <div className="text-2xl font-black text-white">{stats?.total ?? 0}</div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-mist">Total</div>
+            </Link>
+            {LEAD_STATUSES.map((s) => (
+              <Link key={s} href={`/admin?status=${s}`} className={`glass rounded-2xl px-4 py-3.5 transition hover:border-brand-cyan/50 ${status === s ? "!border-brand-orange/60" : ""}`}>
+                <div className="text-2xl font-black text-white">{stats?.byStatus[s] ?? 0}</div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-mist">{s}</div>
+              </Link>
+            ))}
+          </div>
+          <form method="get" className="mt-7 flex flex-wrap items-end gap-3">
+            <div className="min-w-56 flex-1">
+              <label className="label" htmlFor="q">Search</label>
+              <input className="input" id="q" name="q" defaultValue={q} placeholder="Name, company, email, country, service…" />
+            </div>
+            <div>
+              <label className="label" htmlFor="status">Status</label>
+              <select className="input" id="status" name="status" defaultValue={status}>
+                <option value="">All statuses</option>
+                {LEAD_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <button type="submit" className="btn-blue !px-6 !py-3">Filter</button>
+            {(q || status) && <Link href="/admin" className="btn-ghost !px-5 !py-3">Clear</Link>}
+            <a href={`/admin/export${exportQs ? `?${exportQs}` : ""}`} className="btn-ghost !px-5 !py-3">Export CSV</a>
+          </form>
+          <div className="glass mt-6 overflow-x-auto rounded-3xl">
+            <table className="w-full min-w-[560px] text-left">
+              <thead><tr className="text-[11px] font-bold uppercase tracking-wider text-mist">
+                <th className="px-4 py-3.5">Lead</th>
+                <th className="hidden px-4 py-3.5 md:table-cell">Service</th>
+                <th className="hidden px-4 py-3.5 lg:table-cell">Country</th>
+                <th className="hidden px-4 py-3.5 sm:table-cell">Budget</th>
+                <th className="px-4 py-3.5">Status</th>
+                <th className="hidden px-4 py-3.5 md:table-cell">Received</th>
+              </tr></thead>
+              <tbody>
+                {leads.map((lead) => <LeadRow key={lead.id} lead={lead} />)}
+                {leads.length === 0 && (
+                  <tr className="border-t border-white/10"><td colSpan={6} className="px-4 py-10 text-center text-sm text-mist">
+                    {q || status ? "No leads match this filter." : "No leads yet. New Start a Project enquiries will appear here."}
+                  </td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-mist">
+            <span>Showing {leads.length} of {total} lead{total === 1 ? "" : "s"}{pages > 1 ? ` · page ${page} of ${pages}` : ""}</span>
+            {pages > 1 && <span className="flex gap-2">
+              {page > 1 && <Link href={qs(page - 1)} className="btn-ghost !px-4 !py-2">← Prev</Link>}
+              {page < pages && <Link href={qs(page + 1)} className="btn-ghost !px-4 !py-2">Next →</Link>}
+            </span>}
+          </div>
+        </>
+      )}
+    </section>
   );
 }

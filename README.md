@@ -15,8 +15,10 @@ The goal of this site is winning clients and projects.
 | Spam protection | Cloudflare Turnstile | $0 | Form bot check |
 | Chat | WhatsApp click-to-chat | $0 | Client enquiries (+91 83283 17811 by default) |
 
-Stack: Next.js (App Router) + TypeScript + Tailwind CSS. Admin CRM login (Better Auth, users in
-Neon) is the next step; `/admin` is currently an explanatory placeholder — no fake auth.
+Stack: Next.js (App Router) + TypeScript + Tailwind CSS. `/admin` is a password-protected
+leads view (single-admin MVP): pipeline stats, search/filter, lead detail with status/owner/
+follow-up updates, notes, and CSV export. Multi-user login (e.g. Better Auth) can replace the
+shared-password auth later.
 
 Lead flow: form → honeypot + Turnstile check → **email first** (Resend) → save to Neon.
 Email-first means a lead is never lost even if the database is unavailable. If neither email
@@ -63,7 +65,19 @@ Push this code to https://github.com/allabaksh-s-win/SS_Web_App (`main` = produc
    Note: `NEXT_PUBLIC_*` values are baked in at build time — redeploy after changing them.
 4. Deploy, then test the Start a Project form end to end (email arrives + row in Neon `leads`).
 
-### 6. Domain & HTTPS
+### 6. Admin leads view (`/admin`)
+1. Amplify Console → your app → App settings → **Environment variables** → add:
+   - `ADMIN_PASSWORD` — a strong password only you know (10+ characters; use a password manager).
+   - `ADMIN_SESSION_SECRET` — a long random string (16+ characters, e.g. 32+ random characters
+     from your password manager). Different from the password.
+   Tick **Secret** for both. Never put these in GitHub, chat, or screenshots.
+2. **Redeploy** the app (env changes need a new deploy to take effect).
+3. Open `https://<your-amplify-domain>/admin`, sign in, and you should see your leads.
+   Until both variables are set, `/admin` shows a setup message and stays locked.
+4. Changing `ADMIN_PASSWORD` changes the login password; changing `ADMIN_SESSION_SECRET`
+   signs everyone out. Sessions last 7 days; use **Log out** on shared devices.
+
+### 7. Domain & HTTPS
 Launch free on the Amplify subdomain, or add your custom domain in Amplify
 (App settings → Domain management) — HTTPS is automatic. A domain itself is the only
 possible cost in this stack. After adding it, update `NEXT_PUBLIC_SITE_URL` and redeploy,
@@ -71,7 +85,7 @@ then submit the sitemap in Google Search Console.
 
 ## Backups
 Neon Free restore history is short, so export your leads weekly as your own backup:
-Neon Console → SQL Editor → `SELECT * FROM leads ORDER BY created_at DESC;` → download CSV,
+`/admin` → **Export CSV**, or Neon Console → SQL Editor → `SELECT * FROM leads ORDER BY created_at DESC;` → download CSV,
 or `psql "$DATABASE_URL" -c "\copy leads TO 'leads.csv' CSV HEADER"`. Store it somewhere private —
 never in this public repo.
 
@@ -94,7 +108,7 @@ never in this public repo.
   checking cost first. Keep an AWS billing alert on.
 
 ## Next steps
-1. Admin CRM at `/admin` with Better Auth (set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`).
+1. Multi-user admin login (e.g. Better Auth) to replace the shared admin password when the team grows.
 2. Multilingual / Arabic (RTL) landing pages for global markets.
 3. GA4 + Search Console, lead-source tracking.
 4. WhatsApp Business API (official platform, consent-based) when lead volume justifies it.
