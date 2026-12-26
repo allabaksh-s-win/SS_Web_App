@@ -79,8 +79,8 @@ never in this public repo.
 - [ ] `NEXT_PUBLIC_WHATSAPP_NUMBER` — UAE WhatsApp number (buttons stay hidden until set)
 - [ ] `LEAD_NOTIFY_EMAIL` / business email, and verified sending domain in Resend
 - [ ] `NEXT_PUBLIC_SITE_URL` — real domain once connected
-- [ ] Logo — `public/logo-horizontal-light.webp` is a placeholder; final logo meaning still
-      to be chosen, then rebuild as clean SVG and replace files in `public/`
+- [x] Logo — original School Shaik logo at `public/school-shaik-logo.svg`, used exactly as supplied
+      (premium dark redesign, 2026-12-26)
 - [ ] Product links and screenshots in `lib/data.ts` (`url: null` + TODO in `/work`)
 - [ ] Privacy/Terms pages — drafts marked for legal review (India DPDP + client markets)
 

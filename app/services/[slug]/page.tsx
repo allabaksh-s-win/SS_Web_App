@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { services } from "@/lib/data";
 import { whatsappLink } from "@/lib/site";
+import { CheckList, CtaBand, PageHero } from "../../components/Shared";
 
 export function generateStaticParams() {
   return services.map((s) => ({ slug: s.slug }));
@@ -23,52 +24,54 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
   const others = services.filter((s) => s.slug !== slug).slice(0, 3);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-16">
-      <p className="text-sm font-semibold uppercase tracking-wide text-brand-orange">
-        <Link href="/services" className="hover:underline">Services</Link>
-      </p>
-      <h1 className="mt-2 text-4xl font-bold text-brand-deep">{service.title}</h1>
-      <p className="mt-5 max-w-3xl text-lg text-slate-700">{service.intro}</p>
-
-      <div className="mt-10 grid gap-8 md:grid-cols-2">
-        <section aria-labelledby="includes-heading" className="rounded-2xl border border-slate-200 p-6">
-          <h2 id="includes-heading" className="text-xl font-semibold text-brand-deep">What is included</h2>
-          <ul className="mt-4 list-disc space-y-2 pl-5 text-slate-700">
-            {service.includes.map((item) => <li key={item}>{item}</li>)}
-          </ul>
-        </section>
-        <section aria-labelledby="outcomes-heading" className="rounded-2xl bg-slate-50 p-6">
-          <h2 id="outcomes-heading" className="text-xl font-semibold text-brand-deep">What you get</h2>
-          <ul className="mt-4 list-disc space-y-2 pl-5 text-slate-700">
-            {service.outcomes.map((item) => <li key={item}>{item}</li>)}
-          </ul>
-        </section>
-      </div>
-
-      <div className="brand-gradient mt-12 rounded-3xl p-8 text-white">
-        <h2 className="text-2xl font-bold">Discuss {service.title.toLowerCase()} for your business</h2>
-        <p className="mt-2 text-white/90">Tell us your goal and timeline. We will reply with clear next steps.</p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link href={`/start-a-project?service=${service.slug}`} className="cta-gradient rounded-lg px-6 py-3 font-semibold text-white">
-            Start a Project
+    <>
+      <PageHero eyebrow="Services" title={service.title}>
+        <p>{service.intro}</p>
+        <div className="mt-8 flex flex-wrap gap-3.5">
+          <Link href={`/start-a-project?service=${service.slug}`} className="btn-primary">
+            Start a Project <span aria-hidden="true">→</span>
           </Link>
           {wa ? (
-            <a href={wa} target="_blank" rel="noreferrer" className="rounded-lg bg-white px-6 py-3 font-semibold text-brand-deep">
-              Chat on WhatsApp
-            </a>
-          ) : null}
+            <a href={wa} target="_blank" rel="noreferrer" className="btn-ghost">Chat on WhatsApp</a>
+          ) : (
+            <Link href="/services" className="btn-ghost">All services</Link>
+          )}
         </div>
-      </div>
+      </PageHero>
 
-      <h2 className="mt-14 text-2xl font-bold text-brand-deep">Related services</h2>
-      <div className="mt-5 grid gap-5 sm:grid-cols-3">
-        {others.map((s) => (
-          <Link key={s.slug} href={`/services/${s.slug}`} className="rounded-2xl border border-slate-200 p-5 hover:border-brand-cyan">
-            <h3 className="font-semibold text-brand-deep">{s.title}</h3>
-            <p className="mt-1 text-sm text-slate-600">{s.short}</p>
-          </Link>
-        ))}
-      </div>
-    </div>
+      <section className="shell grid gap-5 pb-20 md:grid-cols-2 md:pb-24">
+        <div className="glass rounded-[2rem] p-8 sm:p-10">
+          <p className="eyebrow">Scope</p>
+          <h2 className="mt-4 text-2xl font-extrabold text-white">What is included</h2>
+          <div className="mt-6"><CheckList items={service.includes} /></div>
+        </div>
+        <div className="glass rounded-[2rem] p-8 sm:p-10">
+          <p className="eyebrow">Outcome</p>
+          <h2 className="mt-4 text-2xl font-extrabold text-white">What you get</h2>
+          <div className="mt-6"><CheckList items={service.outcomes} orange /></div>
+        </div>
+      </section>
+
+      <section className="shell pb-24 md:pb-28" aria-labelledby="related-heading">
+        <p className="eyebrow">Keep exploring</p>
+        <h2 id="related-heading" className="h-section mt-5">Related services</h2>
+        <div className="mt-10 grid gap-5 sm:grid-cols-3">
+          {others.map((s) => (
+            <Link key={s.slug} href={`/services/${s.slug}`} className="card group block">
+              <h3 className="text-lg font-extrabold text-white">{s.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-mist">{s.short}</p>
+              <span className="mt-5 inline-block text-sm font-bold text-brand-orange transition group-hover:translate-x-1">Learn more →</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <CtaBand
+        title={`Discuss ${service.title.toLowerCase()} for your business`}
+        text="Tell us your goal and timeline. We will reply with clear next steps."
+        whatsapp={wa}
+        serviceSlug={service.slug}
+      />
+    </>
   );
 }

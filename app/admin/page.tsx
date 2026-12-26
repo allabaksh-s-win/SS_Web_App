@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHero } from "../components/Shared";
 
 export const metadata: Metadata = {
   title: "Admin",
@@ -7,20 +8,29 @@ export const metadata: Metadata = {
 
 export default function AdminPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16">
-      <h1 className="text-4xl font-bold text-brand-deep">Admin CRM</h1>
-      <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-8">
-        <p className="text-slate-700">
-          The CRM login is the next build step. It will use Better Auth running in this app, with
-          users, leads, clients and projects stored in Neon Postgres.
-        </p>
-        <p className="mt-3 text-slate-700">
-          Until then, website enquiries are delivered by email and saved to the Neon{" "}
-          <code className="rounded bg-white px-1">leads</code> table once the environment variables
-          in <code className="rounded bg-white px-1">.env.example</code> are configured. See the
-          README for setup steps.
-        </p>
-      </div>
-    </div>
+    <>
+      <PageHero eyebrow="Admin" title={<>Admin <span className="grad-text">CRM</span></>} />
+      <section className="shell pb-24 md:pb-32">
+        <div className="glass relative max-w-3xl overflow-hidden rounded-[2rem] p-8 sm:p-12">
+          <div className="grid-bg pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
+          <div className="relative">
+            <span className="chip">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-orange shadow-[0_0_10px_rgba(236,129,36,1)]" aria-hidden="true" />
+              Next build step
+            </span>
+            <p className="mt-6 leading-relaxed text-mist">
+              The CRM login is the next build step. It will use Better Auth running in this app, with
+              users, leads, clients and projects stored in Neon Postgres.
+            </p>
+            <p className="mt-4 leading-relaxed text-mist">
+              Until then, website enquiries are delivered by email and saved to the Neon{" "}
+              <code className="rounded-md border border-white/12 bg-ink-2 px-1.5 py-0.5 font-semibold text-brand-cyan">leads</code> table once the environment variables
+              in <code className="rounded-md border border-white/12 bg-ink-2 px-1.5 py-0.5 font-semibold text-brand-cyan">.env.example</code> are configured. See the
+              README for setup steps.
+            </p>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

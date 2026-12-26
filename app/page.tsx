@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { services, products, engagementModels, processSteps } from "@/lib/data";
 import { whatsappLink } from "@/lib/site";
+import { ProductTabs, ServiceTabs } from "./components/Tabs";
+import { CtaBand } from "./components/Shared";
 
 export const metadata: Metadata = {
   title: "Web, SaaS, Agentic AI & Cloud Development for UAE and Global Clients",
@@ -13,111 +15,164 @@ export default function HomePage() {
   const wa = whatsappLink();
   return (
     <>
-      <section className="brand-gradient text-white">
-        <div className="mx-auto max-w-6xl px-4 py-20 md:py-28">
-          <p className="font-semibold uppercase tracking-wide text-white/80">School Shaik Private Limited</p>
-          <h1 className="mt-4 max-w-3xl text-4xl font-bold leading-tight md:text-6xl">
-            We build web, SaaS and agentic AI products that win customers.
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg text-white/90">
-            Full-stack developers and cloud architects, head office in India, serving businesses in the
-            UAE and globally — from first MVP to platforms that scale.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/start-a-project" className="cta-gradient rounded-lg px-6 py-3 font-semibold text-white shadow hover:opacity-95">
-              Start a Project
-            </Link>
-            {wa ? (
-              <a href={wa} target="_blank" rel="noreferrer" className="rounded-lg bg-white px-6 py-3 font-semibold text-brand-deep hover:bg-slate-100">
-                Chat on WhatsApp
-              </a>
-            ) : (
-              <Link href="/work" className="rounded-lg bg-white px-6 py-3 font-semibold text-brand-deep hover:bg-slate-100">
-                See our work
-              </Link>
-            )}
-          </div>
-        </div>
-      </section>
+      {/* Hero */}
+      <section className="relative overflow-hidden pb-20 pt-36 md:pb-28 md:pt-48">
+        <div className="grid-bg pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="pointer-events-none absolute -top-40 right-[-6rem] h-[28rem] w-[28rem] rounded-full bg-brand-cyan/20 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute left-[-8rem] top-64 h-80 w-80 rounded-full bg-brand-deep/50 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute bottom-0 right-1/3 h-56 w-56 rounded-full bg-brand-orange/15 blur-3xl" aria-hidden="true" />
 
-      <section className="mx-auto max-w-6xl px-4 py-16" aria-labelledby="services-heading">
-        <h2 id="services-heading" className="text-3xl font-bold text-brand-deep">Services</h2>
-        <p className="mt-3 max-w-2xl text-slate-600">
-          One team for your whole product: design, development, AI, cloud and the systems that turn
-          enquiries into clients.
-        </p>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {services.map((s) => (
-            <Link key={s.slug} href={`/services/${s.slug}`} className="group rounded-2xl border border-slate-200 p-6 shadow-sm transition hover:border-brand-cyan hover:shadow">
-              <h3 className="text-xl font-semibold text-brand-deep group-hover:text-brand-blue">{s.title}</h3>
-              <p className="mt-2 text-slate-600">{s.short}</p>
-              <span className="mt-4 inline-block font-medium text-brand-ember">Learn more →</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="bg-slate-50 py-16" aria-labelledby="work-heading">
-        <div className="mx-auto max-w-6xl px-4">
-          <h2 id="work-heading" className="text-3xl font-bold text-brand-deep">Products we have built</h2>
-          <p className="mt-3 max-w-2xl text-slate-600">
-            Real platforms across education and marketplaces — including Arabic-language assessment.
-          </p>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2">
-            {products.map((p) => (
-              <article key={p.name} className="rounded-2xl bg-white p-6 shadow-sm">
-                <p className="text-sm font-semibold uppercase tracking-wide text-brand-orange">{p.sector}</p>
-                <h3 className="mt-2 text-xl font-semibold text-brand-deep">{p.name}</h3>
-                <p className="font-medium text-slate-700">{p.tagline}</p>
-                <p className="mt-2 text-slate-600">{p.description}</p>
-              </article>
-            ))}
-          </div>
-          <Link href="/work" className="mt-8 inline-block font-semibold text-brand-deep underline">
-            View all work
-          </Link>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-16" aria-labelledby="process-heading">
-        <h2 id="process-heading" className="text-3xl font-bold text-brand-deep">How we work</h2>
-        <ol className="mt-8 grid gap-5 md:grid-cols-4">
-          {processSteps.map((step, i) => (
-            <li key={step.title} className="rounded-2xl border border-slate-200 p-6">
-              <span className="brand-gradient inline-flex h-9 w-9 items-center justify-center rounded-full font-bold text-white">{i + 1}</span>
-              <h3 className="mt-3 font-semibold text-brand-deep">{step.title}</h3>
-              <p className="mt-1 text-slate-600">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="bg-slate-50 py-16" aria-labelledby="engage-heading">
-        <div className="mx-auto max-w-6xl px-4">
-          <h2 id="engage-heading" className="text-3xl font-bold text-brand-deep">Ways to work with us</h2>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {engagementModels.map((m) => (
-              <article key={m.title} className="rounded-2xl bg-white p-6 shadow-sm">
-                <h3 className="font-semibold text-brand-deep">{m.title}</h3>
-                <p className="mt-2 text-slate-600">{m.text}</p>
-              </article>
-            ))}
-          </div>
-          <div className="brand-gradient mt-12 rounded-3xl p-8 text-white md:p-12">
-            <h2 className="text-2xl font-bold md:text-3xl">Have a product, platform or automation in mind?</h2>
-            <p className="mt-3 max-w-2xl text-white/90">
-              Tell us about it. We will reply with honest next steps, a clear plan and costs checked
-              before anything billable is created.
+        <div className="shell relative grid items-center gap-14 lg:grid-cols-[1.15fr_0.85fr]">
+          <div>
+            <span className="chip">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-orange shadow-[0_0_10px_rgba(236,129,36,1)]" aria-hidden="true" />
+              School Shaik Private Limited · India HQ · UAE &amp; global
+            </span>
+            <h1 className="h-display mt-7">
+              We build web, SaaS and <span className="grad-text">agentic AI</span> products that win customers.
+            </h1>
+            <p className="lede mt-6 max-w-2xl">
+              Full-stack developers and cloud architects, head office in India, serving businesses in the
+              UAE and globally — from first MVP to platforms that scale.
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/start-a-project" className="cta-gradient rounded-lg px-6 py-3 font-semibold text-white">Start a Project</Link>
+            <div className="mt-9 flex flex-wrap gap-3.5">
+              <Link href="/start-a-project" className="btn-primary">
+                Start a Project <span aria-hidden="true">→</span>
+              </Link>
               {wa ? (
-                <a href={wa} target="_blank" rel="noreferrer" className="rounded-lg bg-white px-6 py-3 font-semibold text-brand-deep">Chat on WhatsApp</a>
-              ) : null}
+                <a href={wa} target="_blank" rel="noreferrer" className="btn-ghost">Chat on WhatsApp</a>
+              ) : (
+                <Link href="/work" className="btn-ghost">See our work</Link>
+              )}
+            </div>
+            <ul className="mt-10 flex flex-wrap gap-2.5" aria-label="Capabilities">
+              {["Agentic AI", "SaaS Products", "Web & Mobile Apps", "Cloud Architecture", "CRM & WhatsApp"].map((c) => (
+                <li key={c} className="chip transition hover:border-brand-cyan/50 hover:text-white">{c}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+            <div className="absolute -inset-6 rounded-[2.5rem] bg-gradient-to-br from-brand-cyan/25 via-transparent to-brand-orange/25 blur-2xl" aria-hidden="true" />
+            <div className="glass relative overflow-hidden rounded-[2rem] p-4">
+              <div className="rounded-[1.6rem] bg-white p-8 sm:p-10">
+                {/* Original School Shaik logo, used exactly as supplied. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="mx-auto w-full max-w-sm" />
+              </div>
+              <div className="grid grid-cols-3 divide-x divide-white/10 px-2 py-5 text-center">
+                <div>
+                  <p className="text-2xl font-black text-white">{services.length}</p>
+                  <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Services</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-black text-white">{products.length}</p>
+                  <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Products built</p>
+                </div>
+                <div>
+                  <p className="grad-text text-2xl font-black">UAE</p>
+                  <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Focus market</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
+
+      {/* Services tabs */}
+      <section className="section relative" aria-labelledby="services-heading">
+        <div className="shell">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-2xl">
+              <p className="eyebrow">What we do</p>
+              <h2 id="services-heading" className="h-section mt-5">
+                One team for your <span className="grad-text">whole product</span>
+              </h2>
+              <p className="lede mt-4">
+                Design, development, AI, cloud and the systems that turn enquiries into clients.
+                Pick a service to see exactly what is included.
+              </p>
+            </div>
+            <Link href="/services" className="btn-ghost">All services →</Link>
+          </div>
+          <div className="mt-10">
+            <ServiceTabs services={services} />
+          </div>
+        </div>
+      </section>
+
+      {/* Product showcase tabs */}
+      <section className="section relative" aria-labelledby="work-heading">
+        <div className="pointer-events-none absolute left-0 top-24 h-72 w-72 rounded-full bg-brand-blue/20 blur-3xl" aria-hidden="true" />
+        <div className="shell relative">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-2xl">
+              <p className="eyebrow">Proof, not promises</p>
+              <h2 id="work-heading" className="h-section mt-5">
+                Products we have <span className="grad-text">built</span>
+              </h2>
+              <p className="lede mt-4">
+                Real platforms across education and marketplaces — including Arabic-language assessment.
+              </p>
+            </div>
+            <Link href="/work" className="btn-ghost">View all work →</Link>
+          </div>
+          <div className="mt-10">
+            <ProductTabs products={products} />
+          </div>
+        </div>
+      </section>
+
+      {/* Process timeline */}
+      <section className="section" aria-labelledby="process-heading">
+        <div className="shell">
+          <p className="eyebrow">How we work</p>
+          <h2 id="process-heading" className="h-section mt-5 max-w-2xl">
+            Clear steps. <span className="grad-text">No surprises.</span>
+          </h2>
+          <ol className="relative mt-14 grid gap-10 md:grid-cols-4 md:gap-6">
+            <span className="absolute left-0 right-0 top-7 hidden h-px bg-gradient-to-r from-brand-cyan/60 via-brand-blue/50 to-brand-orange/70 md:block" aria-hidden="true" />
+            {processSteps.map((step, i) => (
+              <li key={step.title} className="group relative">
+                <span className="relative z-10 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-ink-2 text-lg font-black text-white shadow-[0_16px_36px_-14px_rgba(17,175,203,0.8)] transition duration-300 group-hover:-translate-y-1 group-hover:border-brand-orange/60">
+                  <span className="grad-text">{String(i + 1).padStart(2, "0")}</span>
+                </span>
+                <div className="card mt-6 !p-6">
+                  <h3 className="text-lg font-extrabold text-white">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-mist">{step.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Engagement models */}
+      <section className="section !pt-4" aria-labelledby="engage-heading">
+        <div className="shell">
+          <p className="eyebrow">Ways to work with us</p>
+          <h2 id="engage-heading" className="h-section mt-5 max-w-2xl">
+            Pick the model that <span className="grad-text">fits your stage</span>
+          </h2>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {engagementModels.map((m, i) => (
+              <article key={m.title} className="card group">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-brand-deep to-brand-cyan text-sm font-black text-white shadow-[0_12px_26px_-10px_rgba(17,175,203,0.9)] transition duration-300 group-hover:from-brand-orange group-hover:to-brand-ember">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 className="mt-5 text-lg font-extrabold text-white">{m.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-mist">{m.text}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <CtaBand
+        title="Have a product, platform or automation in mind?"
+        text="Tell us about it. We will reply with honest next steps, a clear plan and costs checked before anything billable is created."
+        whatsapp={wa}
+      />
     </>
   );
 }

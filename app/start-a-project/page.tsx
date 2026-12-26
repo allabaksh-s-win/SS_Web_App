@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import LeadForm from "./LeadForm";
 import { whatsappLink } from "@/lib/site";
+import { CheckList, PageHero } from "../components/Shared";
 
 export const metadata: Metadata = {
   title: "Start a Project",
@@ -12,26 +13,48 @@ export const metadata: Metadata = {
 export default function StartAProjectPage() {
   const wa = whatsappLink();
   return (
-    <div className="mx-auto max-w-4xl px-4 py-16">
-      <h1 className="text-4xl font-bold text-brand-deep">Start a project</h1>
-      <p className="mt-4 max-w-2xl text-lg text-slate-600">
-        Tell us what you are building. We will reply with honest next steps, a clear plan and costs
-        checked before anything billable is created.
-        {wa ? (
-          <>
-            {" "}Prefer chat?{" "}
-            <a href={wa} target="_blank" rel="noreferrer" className="font-semibold text-brand-deep underline">
-              Message us on WhatsApp
-            </a>
-            .
-          </>
-        ) : null}
-      </p>
-      <div className="mt-10">
-        <Suspense fallback={<p className="text-slate-600">Loading form...</p>}>
-          <LeadForm />
-        </Suspense>
-      </div>
-    </div>
+    <>
+      <PageHero eyebrow="Start a project" title={<>Tell us what you are <span className="grad-text">building</span></>}>
+        <p>
+          Tell us what you are building. We will reply with honest next steps, a clear plan and costs
+          checked before anything billable is created.
+        </p>
+      </PageHero>
+
+      <section className="shell grid items-start gap-6 pb-24 lg:grid-cols-[0.85fr_1.15fr] md:pb-32">
+        <aside className="glass relative overflow-hidden rounded-[2rem] p-8 sm:p-10 lg:sticky lg:top-32">
+          <div className="grid-bg pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
+          <div className="relative">
+            <div className="rounded-3xl bg-white p-6">
+              {/* Original School Shaik logo, used exactly as supplied. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="mx-auto w-full max-w-xs" />
+            </div>
+            <h2 className="mt-8 text-2xl font-extrabold text-white">What happens next</h2>
+            <div className="mt-6">
+              <CheckList
+                items={[
+                  "We review your enquiry and reply with clear next steps",
+                  "You get an honest plan, timeline and cost picture",
+                  "Costs are checked before anything billable is created",
+                  "No spam — your details are only used to reply",
+                ]}
+              />
+            </div>
+            {wa ? (
+              <a href={wa} target="_blank" rel="noreferrer" className="btn-ghost mt-8 w-full">
+                Prefer chat? Message us on WhatsApp
+              </a>
+            ) : null}
+          </div>
+        </aside>
+
+        <div className="glass rounded-[2rem] p-8 sm:p-10">
+          <Suspense fallback={<p className="text-mist">Loading form...</p>}>
+            <LeadForm />
+          </Suspense>
+        </div>
+      </section>
+    </>
   );
 }

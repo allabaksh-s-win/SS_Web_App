@@ -38,9 +38,10 @@ export default function LeadForm() {
 
   if (status === "success") {
     return (
-      <div role="status" className="rounded-2xl border border-green-300 bg-green-50 p-8">
-        <h2 className="text-2xl font-bold text-green-900">Thank you — enquiry received.</h2>
-        <p className="mt-2 text-green-900">
+      <div role="status" className="rounded-3xl border border-brand-cyan/40 bg-brand-cyan/10 p-8">
+        <span className="tick !h-10 !w-10 !text-base" aria-hidden="true">✓</span>
+        <h2 className="mt-5 text-2xl font-extrabold text-white">Thank you — enquiry received.</h2>
+        <p className="mt-2 leading-relaxed text-mist">
           We will review your project and reply with clear next steps. If it is urgent, message us on
           WhatsApp using the button on this site.
         </p>
@@ -120,7 +121,7 @@ export default function LeadForm() {
       ) : null}
 
       {status === "error" ? (
-        <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-red-800 sm:col-span-2">
+        <p role="alert" className="rounded-2xl border border-red-400/40 bg-red-500/10 p-4 font-semibold text-red-200 sm:col-span-2">
           {error}
         </p>
       ) : null}
@@ -129,11 +130,11 @@ export default function LeadForm() {
         <button
           type="submit"
           disabled={status === "sending"}
-          className="cta-gradient w-full rounded-lg px-6 py-3 font-semibold text-white disabled:opacity-60 sm:w-auto"
+          className="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           {status === "sending" ? "Sending..." : "Send enquiry"}
         </button>
-        <p className="mt-3 text-sm text-slate-500">
+        <p className="mt-4 text-sm text-slate-400">
           We only use your details to reply to this enquiry. No spam, no sharing your data.
         </p>
       </div>
