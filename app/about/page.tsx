@@ -32,10 +32,10 @@ export default function AboutPage() {
 
       <section className="shell grid items-stretch gap-5 pb-20 lg:grid-cols-2 md:pb-24">
         <div className="glass relative overflow-hidden rounded-[2rem] p-4">
-          <div className="logo-stage flex h-full items-center rounded-[1.6rem] p-10">
+          <div className="logo-stage flex h-full items-center rounded-[1.6rem] px-6 py-14 sm:px-10">
             {/* Original School Shaik logo, used exactly as supplied. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto w-full max-w-md" />
+            <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto w-full max-w-lg" />
           </div>
         </div>
         <div className="card !p-8 sm:!p-10">

@@ -175,7 +175,7 @@ export default function IndustriesCarousel() {
 
   return (
     <div
-      className="px-2 pt-5"
+      className="px-1 pt-1 sm:px-2"
       role="region"
       aria-roledescription="carousel"
       aria-label="Industries we can support"
@@ -200,46 +200,46 @@ export default function IndustriesCarousel() {
       }}
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-cyan">
+        <p className="text-xs font-bold uppercase tracking-[0.24em] text-brand-cyan sm:text-[13px]">
           Industries we can support
         </p>
         <div className="flex gap-1.5">
           <button type="button" onClick={() => go(index - 1)} aria-label="Previous industry"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white transition hover:border-brand-cyan/60 hover:bg-brand-cyan/15">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white transition hover:border-brand-cyan/60 hover:bg-brand-cyan/15">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
           <button type="button" onClick={() => go(index + 1)} aria-label="Next industry"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white transition hover:border-brand-orange/60 hover:bg-brand-orange/15">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white transition hover:border-brand-orange/60 hover:bg-brand-orange/15">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
         </div>
       </div>
 
-      <div className="relative mt-3 overflow-hidden" aria-live="off">
+      <div className="relative mt-4 overflow-hidden" aria-live="off">
         <article
           key={current.name}
           role="group"
           aria-roledescription="slide"
           aria-label={`${index + 1} of ${industries.length}: ${current.name}`}
-          className={`industry-slide ${direction > 0 ? "industry-slide-next" : "industry-slide-prev"} flex min-h-[9.5rem] items-center gap-4 rounded-3xl border border-white/10 bg-white/[0.035] p-4 sm:gap-5 sm:p-5`}
+          className={`industry-slide ${direction > 0 ? "industry-slide-next" : "industry-slide-prev"} flex min-h-[24rem] flex-col justify-center gap-5 rounded-[1.7rem] border border-white/10 bg-white/[0.035] p-5 sm:min-h-[27rem] sm:gap-6 sm:p-7`}
         >
-          <div className={`relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br ${current.hue} p-2 text-white shadow-[0_18px_38px_-16px_rgba(17,175,203,0.75)] sm:h-32 sm:w-32`} aria-hidden="true">
+          <div className={`relative h-48 w-full shrink-0 overflow-hidden rounded-3xl bg-gradient-to-br ${current.hue} p-3 text-white shadow-[0_24px_48px_-18px_rgba(17,175,203,0.8)] sm:h-56`} aria-hidden="true">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_15%,rgba(255,255,255,0.28),transparent_45%)]" />
-            <div className="relative h-full w-full">{current.art}</div>
+            <div className="relative mx-auto h-full aspect-square max-w-full">{current.art}</div>
           </div>
           <div className="min-w-0">
-            <h3 className="text-lg font-extrabold leading-snug text-white sm:text-xl">{current.name}</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-mist">{current.line}</p>
-            <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={`${current.name} examples`}>
+            <h3 className="text-2xl font-extrabold leading-tight text-white sm:text-3xl">{current.name}</h3>
+            <p className="mt-2.5 text-base leading-relaxed text-mist sm:text-lg">{current.line}</p>
+            <ul className="mt-4 flex flex-wrap gap-2" aria-label={`${current.name} examples`}>
               {current.tags.map((tag) => (
-                <li key={tag} className="rounded-full border border-white/12 bg-ink-2/60 px-2.5 py-1 text-[11px] font-semibold text-slate-200">{tag}</li>
+                <li key={tag} className="rounded-full border border-white/12 bg-ink-2/60 px-3.5 py-1.5 text-xs font-semibold sm:text-[13px] text-slate-200">{tag}</li>
               ))}
             </ul>
           </div>
         </article>
       </div>
 
-      <div className="mt-3.5 flex items-center gap-3">
+      <div className="mt-4 flex items-center gap-3">
         <div className="flex flex-1 gap-1.5" role="tablist" aria-label="Choose industry">
           {industries.map((item, i) => (
             <button
@@ -249,7 +249,7 @@ export default function IndustriesCarousel() {
               aria-selected={i === index}
               aria-label={`Show ${item.name}`}
               onClick={() => go(i)}
-              className={`relative h-1.5 flex-1 overflow-hidden rounded-full transition ${i === index ? "bg-white/20" : "bg-white/12 hover:bg-white/25"}`}
+              className={`relative h-2 flex-1 overflow-hidden rounded-full transition ${i === index ? "bg-white/20" : "bg-white/12 hover:bg-white/25"}`}
             >
               {i === index && (
                 <span

@@ -55,16 +55,10 @@ export default function HomePage() {
 
           <div className="relative mx-auto w-full max-w-md lg:max-w-none">
             <div className="absolute -inset-6 rounded-[2.5rem] bg-gradient-to-br from-brand-cyan/25 via-transparent to-brand-orange/25 blur-2xl" aria-hidden="true" />
-            <div className="glass relative overflow-hidden rounded-[2rem] p-4">
-              <div className="logo-stage rounded-[1.6rem] px-8 py-6 sm:px-10 sm:py-7">
-                {/* Original School Shaik logo, used exactly as supplied. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto w-full max-w-[17rem]" />
-              </div>
-
+            <div className="glass relative overflow-hidden rounded-[2rem] p-4 sm:p-5">
               <IndustriesCarousel />
 
-              <div className="mt-4 grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 px-2 pb-2 pt-4 text-center">
+              <div className="mt-4 grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 px-2 pb-1 pt-3.5 text-center">
                 <div>
                   <p className="text-xl font-black text-white">{services.length}</p>
                   <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Services</p>

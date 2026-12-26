@@ -112,17 +112,31 @@ a, button { @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 select.input option { background: #0b1122; color: #eef3ff; }
 .prose-dark p { @apply leading-relaxed text-mist; }
 
-/* Original logo on dark: no white panel — layered brand glow backdrop */
+/* Original logo, modern presentation: dark glass, gradient edge, tight crop of SVG whitespace.
+   Artwork/colours unchanged — only the framing is contemporary, no white/traditional chip. */
 .logo-stage {
+  position: relative;
+  overflow: hidden;
   background:
-    radial-gradient(120% 140% at 18% 0%, rgba(17, 175, 203, 0.28), transparent 55%),
-    radial-gradient(120% 140% at 88% 100%, rgba(236, 129, 36, 0.24), transparent 55%),
-    linear-gradient(135deg, #1d2c63 0%, #0c1533 52%, #1c1106 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 18px 44px -20px rgba(17,175,203,0.55);
+    radial-gradient(130% 160% at 12% 0%, rgba(17, 175, 203, 0.34), transparent 55%),
+    radial-gradient(130% 160% at 92% 105%, rgba(236, 129, 36, 0.30), transparent 55%),
+    linear-gradient(120deg, rgba(29, 44, 99, 0.92) 0%, rgba(9, 16, 40, 0.94) 54%, rgba(28, 17, 6, 0.92) 100%);
+  border: 1px solid rgba(148, 184, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.14),
+    inset 0 -18px 32px -24px rgba(236,129,36,0.55),
+    0 18px 44px -20px rgba(17,175,203,0.55);
+}
+.logo-stage::after {
+  content: ""; position: absolute; inset: auto 12% 0 12%; height: 2px; border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #11afcb 30%, #ec8124 72%, transparent);
+  opacity: .85; pointer-events: none;
 }
 .logo-img {
-  filter: drop-shadow(0 2px 12px rgba(17, 175, 203, 0.38)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.35));
+  /* Crop the supplied SVG's built-in whitespace so the mark reads larger/cleaner. */
+  transform: scale(1.32);
+  transform-origin: center;
+  filter: drop-shadow(0 3px 14px rgba(17, 175, 203, 0.42)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.4));
 }
 
 /* Industries carousel */

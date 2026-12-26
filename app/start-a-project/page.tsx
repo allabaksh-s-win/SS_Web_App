@@ -25,10 +25,10 @@ export default function StartAProjectPage() {
         <aside className="glass relative overflow-hidden rounded-[2rem] p-8 sm:p-10 lg:sticky lg:top-32">
           <div className="grid-bg pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
           <div className="relative">
-            <div className="logo-stage rounded-3xl p-6">
+            <div className="logo-stage rounded-3xl px-5 py-9">
               {/* Original School Shaik logo, used exactly as supplied. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto w-full max-w-xs" />
+              <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto w-full max-w-sm" />
             </div>
             <h2 className="mt-8 text-2xl font-extrabold text-white">What happens next</h2>
             <div className="mt-6">
