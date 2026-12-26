@@ -1,7 +1,7 @@
 # School Shaik Web App
 
 Website and core platform for **School Shaik Private Limited** (India head office, serving the
-UAE and clients globally): web and SaaS services, agentic AI, automation and cloud architecture.
+clients globally): web and SaaS services, agentic AI, automation and cloud architecture.
 The goal of this site is winning clients and projects.
 
 ## Architecture (all free)
@@ -13,7 +13,7 @@ The goal of this site is winning clients and projects.
 | Backend database | Neon Free (Postgres) | $0 | CRM data: leads, clients, projects |
 | Email | Resend Free | $0 | Lead notification emails |
 | Spam protection | Cloudflare Turnstile | $0 | Form bot check |
-| Chat | WhatsApp click-to-chat | $0 | UAE enquiries |
+| Chat | WhatsApp click-to-chat | $0 | Client enquiries (+91 83283 17811 by default) |
 
 Stack: Next.js (App Router) + TypeScript + Tailwind CSS. Admin CRM login (Better Auth, users in
 Neon) is the next step; `/admin` is currently an explanatory placeholder — no fake auth.
@@ -34,7 +34,7 @@ npm run build                # production build check
 ## Setup steps (one time, all free)
 
 ### 1. Neon (backend)
-1. Create a free project at neon.com (choose a region close to UAE/India, e.g. Mumbai or Singapore if offered).
+1. Create a free project at neon.com (choose a region close to India/your clients, e.g. Mumbai or Singapore if offered).
 2. Open **SQL Editor**, paste `db/schema.sql`, run it.
 3. Copy the **connection string** — this is your `DATABASE_URL`. Keep it secret.
 
@@ -76,7 +76,7 @@ or `psql "$DATABASE_URL" -c "\copy leads TO 'leads.csv' CSV HEADER"`. Store it s
 never in this public repo.
 
 ## Placeholders to replace
-- [ ] `NEXT_PUBLIC_WHATSAPP_NUMBER` — UAE WhatsApp number (buttons stay hidden until set)
+- [x] WhatsApp — defaults to +91 83283 17811; set `NEXT_PUBLIC_WHATSAPP_NUMBER` only to override
 - [ ] `LEAD_NOTIFY_EMAIL` / business email, and verified sending domain in Resend
 - [ ] `NEXT_PUBLIC_SITE_URL` — real domain once connected
 - [x] Logo — original School Shaik logo at `public/school-shaik-logo.svg`, used exactly as supplied
@@ -95,6 +95,6 @@ never in this public repo.
 
 ## Next steps
 1. Admin CRM at `/admin` with Better Auth (set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`).
-2. Arabic (RTL) landing pages for UAE.
+2. Multilingual / Arabic (RTL) landing pages for global markets.
 3. GA4 + Search Console, lead-source tracking.
 4. WhatsApp Business API (official platform, consent-based) when lead volume justifies it.

@@ -121,7 +121,7 @@ export const services: Service[] = [
     title: "Dedicated Development Team",
     short: "Full-stack developers and cloud architects, working as your team.",
     intro:
-      "Extend your team with our full-stack developers and cloud architects. We work in your tools, join your stand-ups, and take ownership of features or whole products — with transparent reporting and time-zone overlap for UAE and global clients.",
+      "Extend your team with our full-stack developers and cloud architects. We work in your tools, join your stand-ups, and take ownership of features or whole products — with transparent reporting and flexible time-zone overlap for clients worldwide.",
     includes: [
       "Full-stack developers and cloud architects",
       "Sprint-based delivery with demos and reporting",

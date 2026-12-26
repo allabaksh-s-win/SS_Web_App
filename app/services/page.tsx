@@ -18,7 +18,7 @@ export default function ServicesPage() {
       <PageHero eyebrow="Services" title={<>Everything you need to launch and <span className="grad-text">grow</span></>}>
         <p>
           Everything you need to launch and grow a digital product, from one accountable team in India
-          serving the UAE and clients globally. Explore each service in the tabs below.
+          serving clients globally. Explore each service in the tabs below.
         </p>
       </PageHero>
 

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import LeadForm from "./LeadForm";
-import { whatsappLink } from "@/lib/site";
+import { site, whatsappLink } from "@/lib/site";
 import { CheckList, PageHero } from "../components/Shared";
 
 export const metadata: Metadata = {
   title: "Start a Project",
   description:
-    "Tell School Shaik about your web, SaaS, mobile, agentic AI, automation or cloud project. Serving the UAE and clients globally from our India head office.",
+    "Tell School Shaik about your web, SaaS, mobile, agentic AI, automation or cloud project. Serving clients globally from our India head office.",
 };
 
 export default function StartAProjectPage() {
@@ -25,10 +25,10 @@ export default function StartAProjectPage() {
         <aside className="glass relative overflow-hidden rounded-[2rem] p-8 sm:p-10 lg:sticky lg:top-32">
           <div className="grid-bg pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
           <div className="relative">
-            <div className="rounded-3xl bg-white p-6">
+            <div className="logo-stage rounded-3xl p-6">
               {/* Original School Shaik logo, used exactly as supplied. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="mx-auto w-full max-w-xs" />
+              <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto w-full max-w-xs" />
             </div>
             <h2 className="mt-8 text-2xl font-extrabold text-white">What happens next</h2>
             <div className="mt-6">
@@ -43,7 +43,7 @@ export default function StartAProjectPage() {
             </div>
             {wa ? (
               <a href={wa} target="_blank" rel="noreferrer" className="btn-ghost mt-8 w-full">
-                Prefer chat? Message us on WhatsApp
+                Prefer chat? WhatsApp {site.whatsappDisplay}
               </a>
             ) : null}
           </div>

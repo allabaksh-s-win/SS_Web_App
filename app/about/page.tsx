@@ -7,7 +7,7 @@ import { CheckList, CtaBand, PageHero } from "../components/Shared";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "School Shaik Private Limited is an India-headquartered software consultancy with full-stack developers and cloud architects, serving the UAE and clients globally.",
+    "School Shaik Private Limited is an India-headquartered software consultancy with full-stack developers and cloud architects, serving clients globally.",
 };
 
 const principles = [
@@ -25,17 +25,17 @@ export default function AboutPage() {
       <PageHero eyebrow="About" title={<>About <span className="grad-text">School Shaik</span></>}>
         <p>
           School Shaik Private Limited is a software consultancy headquartered in India. We help
-          businesses in the UAE and globally build web applications, SaaS products, mobile apps,
+          businesses worldwide build web applications, SaaS products, mobile apps,
           agentic AI and automation systems, and the cloud architecture underneath them.
         </p>
       </PageHero>
 
       <section className="shell grid items-stretch gap-5 pb-20 lg:grid-cols-2 md:pb-24">
         <div className="glass relative overflow-hidden rounded-[2rem] p-4">
-          <div className="flex h-full items-center rounded-[1.6rem] bg-white p-10">
+          <div className="logo-stage flex h-full items-center rounded-[1.6rem] p-10">
             {/* Original School Shaik logo, used exactly as supplied. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="mx-auto w-full max-w-md" />
+            <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto w-full max-w-md" />
           </div>
         </div>
         <div className="card !p-8 sm:!p-10">

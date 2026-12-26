@@ -111,3 +111,16 @@ a, button { @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 .label { @apply mb-1.5 block text-sm font-semibold text-slate-200; }
 select.input option { background: #0b1122; color: #eef3ff; }
 .prose-dark p { @apply leading-relaxed text-mist; }
+
+/* Original logo on dark: no white panel — layered brand glow backdrop */
+.logo-stage {
+  background:
+    radial-gradient(120% 140% at 18% 0%, rgba(17, 175, 203, 0.28), transparent 55%),
+    radial-gradient(120% 140% at 88% 100%, rgba(236, 129, 36, 0.24), transparent 55%),
+    linear-gradient(135deg, #1d2c63 0%, #0c1533 52%, #1c1106 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 18px 44px -20px rgba(17,175,203,0.55);
+}
+.logo-img {
+  filter: drop-shadow(0 2px 12px rgba(17, 175, 203, 0.38)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.35));
+}

@@ -6,9 +6,9 @@ import { ProductTabs, ServiceTabs } from "./components/Tabs";
 import { CtaBand } from "./components/Shared";
 
 export const metadata: Metadata = {
-  title: "Web, SaaS, Agentic AI & Cloud Development for UAE and Global Clients",
+  title: "Web, SaaS, Agentic AI & Cloud Development for Global Clients",
   description:
-    "School Shaik Private Limited builds web apps, SaaS products, mobile apps, agentic AI, automation and cloud architecture. India head office, serving the UAE and clients globally.",
+    "School Shaik Private Limited builds web apps, SaaS products, mobile apps, agentic AI, automation and cloud architecture. India head office, serving clients globally.",
 };
 
 export default function HomePage() {
@@ -26,14 +26,14 @@ export default function HomePage() {
           <div>
             <span className="chip">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-orange shadow-[0_0_10px_rgba(236,129,36,1)]" aria-hidden="true" />
-              School Shaik Private Limited · India HQ · UAE &amp; global
+              School Shaik Private Limited · India HQ · Global clients
             </span>
             <h1 className="h-display mt-7">
               We build web, SaaS and <span className="grad-text">agentic AI</span> products that win customers.
             </h1>
             <p className="lede mt-6 max-w-2xl">
               Full-stack developers and cloud architects, head office in India, serving businesses in the
-              UAE and globally — from first MVP to platforms that scale.
+              clients worldwide — from first MVP to platforms that scale.
             </p>
             <div className="mt-9 flex flex-wrap gap-3.5">
               <Link href="/start-a-project" className="btn-primary">
@@ -55,10 +55,10 @@ export default function HomePage() {
           <div className="relative mx-auto w-full max-w-md lg:max-w-none">
             <div className="absolute -inset-6 rounded-[2.5rem] bg-gradient-to-br from-brand-cyan/25 via-transparent to-brand-orange/25 blur-2xl" aria-hidden="true" />
             <div className="glass relative overflow-hidden rounded-[2rem] p-4">
-              <div className="rounded-[1.6rem] bg-white p-8 sm:p-10">
+              <div className="logo-stage rounded-[1.6rem] p-8 sm:p-10">
                 {/* Original School Shaik logo, used exactly as supplied. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="mx-auto w-full max-w-sm" />
+                <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto w-full max-w-sm" />
               </div>
               <div className="grid grid-cols-3 divide-x divide-white/10 px-2 py-5 text-center">
                 <div>
@@ -70,8 +70,8 @@ export default function HomePage() {
                   <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Products built</p>
                 </div>
                 <div>
-                  <p className="grad-text text-2xl font-black">UAE</p>
-                  <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Focus market</p>
+                  <p className="grad-text text-2xl font-black">Global</p>
+                  <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">Client reach</p>
                 </div>
               </div>
             </div>

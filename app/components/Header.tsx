@@ -6,17 +6,17 @@ import { useEffect, useState } from "react";
 
 const nav = [
   { href: "/services", label: "Services" },
-  { href: "/uae", label: "UAE" },
+  { href: "/global", label: "Global" },
   { href: "/work", label: "Work" },
   { href: "/about", label: "About" },
 ];
 
 export function Logo({ className = "h-12" }: { className?: string }) {
   return (
-    <span className="inline-flex items-center rounded-2xl bg-white px-3 py-1.5 shadow-[0_10px_30px_-12px_rgba(17,175,203,0.65)] ring-1 ring-white/60 transition duration-300 group-hover:shadow-[0_14px_36px_-10px_rgba(236,129,36,0.65)]">
+    <span className="logo-stage inline-flex items-center rounded-2xl px-3 py-1.5 transition duration-300 group-hover:shadow-[0_14px_36px_-10px_rgba(236,129,36,0.65)]">
       {/* Original School Shaik logo, used exactly as supplied. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className={`${className} w-auto`} />
+      <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className={`logo-img ${className} w-auto`} />
     </span>
   );
 }

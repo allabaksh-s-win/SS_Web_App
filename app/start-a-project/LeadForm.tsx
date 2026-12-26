@@ -71,11 +71,11 @@ export default function LeadForm() {
       </div>
       <div>
         <label className="label" htmlFor="whatsapp">WhatsApp number</label>
-        <input className="input" id="whatsapp" name="whatsapp" type="tel" autoComplete="tel" placeholder="+971 ..." />
+        <input className="input" id="whatsapp" name="whatsapp" type="tel" autoComplete="tel" placeholder="+91 ..." />
       </div>
       <div>
         <label className="label" htmlFor="country">Country *</label>
-        <input className="input" id="country" name="country" required autoComplete="country-name" placeholder="UAE" />
+        <input className="input" id="country" name="country" required autoComplete="country-name" placeholder="Your country" />
       </div>
       <div>
         <label className="label" htmlFor="service">Service needed *</label>

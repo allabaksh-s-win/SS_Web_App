@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 const explore = [
   { href: "/services", label: "Services" },
-  { href: "/uae", label: "UAE" },
+  { href: "/global", label: "Global" },
   { href: "/work", label: "Work" },
   { href: "/about", label: "About" },
   { href: "/start-a-project", label: "Start a Project" },
@@ -42,12 +42,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Logo className="h-16" />
               </Link>
               <p className="mt-6 max-w-sm text-sm leading-relaxed text-mist">
-                {site.legalName}. Head office in India, serving clients globally with a focus on the UAE.
+                {site.legalName}. Head office in India, serving clients globally.
                 Web, SaaS, agentic AI, automation and cloud architecture — one accountable team.
               </p>
               {wa ? (
                 <a href={wa} target="_blank" rel="noreferrer" className="btn-primary mt-7 !px-6 !py-3">
-                  Chat on WhatsApp
+                  Chat on WhatsApp · {site.whatsappDisplay}
                 </a>
               ) : (
                 <Link href="/start-a-project" className="btn-primary mt-7 !px-6 !py-3">
@@ -95,9 +95,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </li>
               </ul>
               <div className="glass mt-7 rounded-2xl p-5">
-                <p className="text-xs font-bold uppercase tracking-[0.22em] text-brand-orange">India → UAE → Global</p>
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-brand-orange">India → Global</p>
                 <p className="mt-2 text-sm leading-relaxed text-mist">
-                  Full-stack developers and cloud architects with strong time-zone overlap for UAE clients.
+                  Full-stack developers and cloud architects with flexible time-zone overlap for clients worldwide.
                 </p>
               </div>
             </div>
