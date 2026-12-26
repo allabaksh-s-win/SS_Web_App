@@ -11,12 +11,12 @@ const nav = [
   { href: "/about", label: "About" },
 ];
 
-export function Logo({ className = "h-12" }: { className?: string }) {
+export function Logo({ className = "h-14" }: { className?: string }) {
   return (
-    <span className="logo-stage inline-flex items-center justify-center rounded-[1.15rem] px-2 py-0.5 transition duration-300 group-hover:-translate-y-px group-hover:border-brand-orange/45 group-hover:shadow-[0_16px_40px_-12px_rgba(236,129,36,0.7)]">
+    <span className="logo-stage inline-flex items-center justify-center rounded-[1.15rem] px-3 py-1.5 transition duration-300 group-hover:-translate-y-px group-hover:border-brand-orange/45 group-hover:shadow-[0_16px_40px_-12px_rgba(236,129,36,0.7)]">
       {/* Original School Shaik logo, used exactly as supplied. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className={`logo-img ${className} w-auto`} />
+      <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className={`logo-img aspect-[854/507] ${className} w-auto max-w-full`}  />
     </span>
   );
 }
@@ -45,7 +45,7 @@ export default function Header({ whatsapp }: { whatsapp: string | null }) {
         }`}
       >
         <Link href="/" aria-label="School Shaik home" className="group shrink-0" onClick={() => setOpen(false)}>
-          <Logo className="h-12 sm:h-14" />
+          <Logo className="h-14 sm:h-16" />
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1.5 backdrop-blur lg:flex">

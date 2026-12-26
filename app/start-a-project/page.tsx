@@ -28,7 +28,7 @@ export default function StartAProjectPage() {
             <div className="logo-stage rounded-3xl px-5 py-9">
               {/* Original School Shaik logo, used exactly as supplied. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto w-full max-w-sm" />
+              <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto aspect-[854/507] h-auto w-full max-w-sm" />
             </div>
             <h2 className="mt-8 text-2xl font-extrabold text-white">What happens next</h2>
             <div className="mt-6">

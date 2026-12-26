@@ -35,7 +35,7 @@ export default function AboutPage() {
           <div className="logo-stage flex h-full items-center rounded-[1.6rem] px-6 py-14 sm:px-10">
             {/* Original School Shaik logo, used exactly as supplied. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto w-full max-w-lg" />
+            <img src="/school-shaik-logo.svg" alt="School Shaik" width={854} height={507} className="logo-img mx-auto aspect-[854/507] h-auto w-full max-w-lg" />
           </div>
         </div>
         <div className="card !p-8 sm:!p-10">

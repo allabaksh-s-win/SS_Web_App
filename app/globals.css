@@ -112,11 +112,11 @@ a, button { @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 select.input option { background: #0b1122; color: #eef3ff; }
 .prose-dark p { @apply leading-relaxed text-mist; }
 
-/* Original logo, modern presentation: dark glass, gradient edge, tight crop of SVG whitespace.
-   Artwork/colours unchanged — only the framing is contemporary, no white/traditional chip. */
+/* Original logo, modern presentation: dark glass + gradient edge, no white chip.
+   Full artwork always visible: no scale/crop, object-contain, padded stage. */
 .logo-stage {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   background:
     radial-gradient(130% 160% at 12% 0%, rgba(17, 175, 203, 0.34), transparent 55%),
     radial-gradient(130% 160% at 92% 105%, rgba(236, 129, 36, 0.30), transparent 55%),
@@ -133,9 +133,11 @@ select.input option { background: #0b1122; color: #eef3ff; }
   opacity: .85; pointer-events: none;
 }
 .logo-img {
-  /* Crop the supplied SVG's built-in whitespace so the mark reads larger/cleaner. */
-  transform: scale(1.32);
-  transform-origin: center;
+  /* Full original artwork (854x507) always fully visible — never scaled/cropped. */
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  max-width: 100%;
   filter: drop-shadow(0 3px 14px rgba(17, 175, 203, 0.42)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.4));
 }
 

@@ -39,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="shell relative grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1.2fr_1fr] md:py-20">
             <div>
               <Link href="/" aria-label="School Shaik home" className="group inline-block">
-                <Logo className="h-20" />
+                <Logo className="h-24" />
               </Link>
               <p className="mt-6 max-w-sm text-sm leading-relaxed text-mist">
                 {site.legalName}. Head office in India, serving clients globally.
